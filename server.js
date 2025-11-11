@@ -169,7 +169,6 @@ app.post("/api/ask", async (req, res) => {
     res.status(500).json({ error: "Gemini request failed" });
   }
 });
-//servr front end for render
 // ====================== STATIC FRONTEND SERVE ======================
 import path from "path";
 import { fileURLToPath } from "url";
@@ -177,11 +176,11 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// ✅ Serve the Vite-built frontend
+// ✅ Serve built frontend
 app.use(express.static(path.join(__dirname, "dist")));
 
-// ✅ Catch-all route for SPA (fixes path-to-regexp "*" crash)
-app.get("/*", (req, res) => {
+// ✅ Fix for Node 22 + path-to-regexp by using regex instead of '*'
+app.get(/.*/, (req, res) => {
   res.sendFile(path.join(__dirname, "dist", "index.html"));
 });
 
