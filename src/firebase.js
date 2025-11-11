@@ -4,12 +4,18 @@ import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAmGvPNE7R_IgLSwRstLwyibGk8v13Gu64",
-  authDomain: "savvix-ai.firebaseapp.com",
-  projectId: "savvix-ai",
-  storageBucket: "savvix-ai.firebasestorage.app",
-  messagingSenderId: "312576626317",
-  appId: "1:312576626317:web:63c4d129d66b1bbb8f1cc4"
+  apiKey:
+  import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain:
+  import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId:
+  import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket:
+  import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId:
+  import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId:
+  import.meta.env.VITE_FIREBASE_APP_ID,
 };
 const app = initializeApp(firebaseConfig);
 
