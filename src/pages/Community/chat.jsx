@@ -4,7 +4,7 @@ export default function Communityhome(){
     return(
         <div className="page">
             <hi>communityhome</hi>
-            <p>only admins posts will appear soon</p>
+            <p>Updates coming soon</p>
         </div>
     );
 }

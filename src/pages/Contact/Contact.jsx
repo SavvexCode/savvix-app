@@ -26,7 +26,7 @@ export default function Contact() {
     emailjs
       .sendForm(
         "service_ng2gacc",   // 🔹  EmailJS Service ID
-        "__ejs-test-mail-service__",  //Template ID
+        "template_0u6wjgd",  //Template ID
         formRef.current,
         "fXvCJWVxzWEjjMmJF"      // 🔹  Public Key
       )
