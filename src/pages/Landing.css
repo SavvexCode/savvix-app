@@ -1,0 +1,169 @@
+/* === Base layout === */
+.landing-container {
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1a1c2c, #3a1c71, #181212, #0f0a06);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+  overflow: hidden;
+}
+
+/* Smooth gradient movement */
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* === Glass effect card === */
+.glass-card {
+  position: relative;
+  width: 90%;
+  max-width: 400px;
+  min-height: 500px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  transition: all 0.5s ease;
+}
+
+/* === Shared form styling === */
+.form {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: all 0.6s ease;
+}
+
+.form h2 {
+  color: #fff;
+  margin-bottom: 0.5rem;
+}
+
+.subtitle {
+  color: #ccc;
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 0.5rem 0;
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* === Buttons === */
+.btn-primary {
+  margin-top: 1rem;
+  width: 100%;
+  padding: 12px;
+  background: #7b5cff;
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  background: #a58bff;
+}
+
+/* === Switch links === */
+.switch-text {
+  margin-top: 1.2rem;
+  color: #ccc;
+  font-size: 0.9rem;
+}
+
+.switch-text span {
+  color: #fff;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Guest link */
+.guest-link {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: #ddd;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.guest-link:hover {
+  color: #fff;
+}
+
+/* === Animation for slide between login/signup === */
+.login-form {
+  left: 0;
+  opacity: 1;
+}
+
+.signup-form {
+  left: 100%;
+  opacity: 0;
+}
+
+.show-signup .login-form {
+  left: -100%;
+  opacity: 0;
+}
+
+.show-signup .signup-form {
+  left: 0;
+  opacity: 1;
+}
+
+/* === Responsive design === */
+@media (max-width: 480px) {
+  .glass-card {
+    width: 95%;
+    min-height: 450px;
+    border-radius: 15px;
+  }
+
+  input, .btn-primary {
+    font-size: 0.9rem;
+    padding: 10px;
+  }
+}
+#logo{
+  position: fixed;
+  top: 0;
+  left: 5%;
+  animation: logi;
+  animation-play-state: running;
+  animation-iteration-count: infinite;
+  animation-duration: 5s;
+}
+
+@keyframes logi{
+  50%{opacity: 0;}
+  50%{color:aqua}
+}

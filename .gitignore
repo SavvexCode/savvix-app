@@ -1,0 +1,39 @@
+#logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+#Dependency directories
+node_modules
+
+#Build output
+dist
+dist-ssr
+*.local
+
+#Editor directories and files
+.vscode/*
+!.vscode/extentions.json
+.idea
+.DS_Store
+.suo
+*ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+#Environment and firebase config
+.env
+.env.local
+.firebase/
+.firebaserc
+
+#firebase and build cache files
+firebase-debug.log
+firebase.json
+
+vite.config.js
