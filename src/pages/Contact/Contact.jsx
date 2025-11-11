@@ -1,17 +1,47 @@
 // src/pages/Contact.jsx
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import emailjs from "emailjs-com";
 import "./Contact.css";
 
 export default function Contact() {
   const [showExtra, setShowExtra] = useState(false);
   const [slideOut, setSlideOut] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
   const navigate = useNavigate();
+  const formRef = useRef();
 
-  // Handle Back Button (slide out + route home)
+  // Handle Back Button (slide out + route)
   const handleBack = () => {
     setSlideOut(true);
-    setTimeout(() => navigate("/home"), 500); // wait for animation before routing
+    setTimeout(() => navigate("/home"), 500); // change this path if needed
+  };
+
+  // Handle Send Email
+  const sendEmail = (e) => {
+    e.preventDefault();
+    setSending(true);
+
+    emailjs
+      .sendForm(
+        "service_ng2gacc",   // 🔹  EmailJS Service ID
+        "__ejs-test-mail-service__",  //Template ID
+        formRef.current,
+        "fXvCJWVxzWEjjMmJF"      // 🔹  Public Key
+      )
+      .then(
+        () => {
+          setSending(false);
+          setSent(true);
+          e.target.reset();
+          setTimeout(() => setSent(false), 4000);
+        },
+        (error) => {
+          console.error("FAILED...", error.text);
+          setSending(false);
+        }
+      );
   };
 
   return (
@@ -28,20 +58,21 @@ export default function Contact() {
           Got a message, idea, or feedback? Drop it below and we’ll get back to you soon!
         </p>
 
-        <form className="contact-form">
-          <input type="text" placeholder="Your Name" required />
-          <input type="email" placeholder="Your Email" required />
-          <input type="text" placeholder="Phone Contact" />
-          <textarea placeholder="Your Message" required></textarea>
-          <button type="submit" className="send-btn">
-            Send Message 🚀
+        <form ref={formRef} onSubmit={sendEmail} className="contact-form">
+          <input type="text" name="from_name" placeholder="Your Name" required />
+          <input type="email" name="from_email" placeholder="Your Email" required />
+          <input type="text" name="phone" placeholder="Phone Contact" />
+          <textarea name="message" placeholder="Your Message" required></textarea>
+
+          <button type="submit" className="send-btn" disabled={sending}>
+            {sending ? "Sending..." : sent ? "Message Sent ✅" : "Send Message 🚀"}
           </button>
         </form>
 
         {/* 🔘 Button to Reveal More Info */}
         <div className="extra-toggle">
           <button onClick={() => setShowExtra(true)} className="neon-btn">
-            More Info 
+            More Info
           </button>
         </div>
       </div>

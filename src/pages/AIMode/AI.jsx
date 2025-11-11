@@ -15,7 +15,7 @@ const LOCAL_REPLIES = {
   hi: "Hey there 👋, Savvix here! How can I help?",
   hello: "Hello! How's your day going so far?",
   thanks: "Anytime 👍",
-  "who made you": "I was created by Savestar — your campus AI.",
+  whomadeyou: "I was created by Savestar — your campus AI.",
   savvix: "Yep, that's me 😎",
   bye: "Catch you later 👋",
 };

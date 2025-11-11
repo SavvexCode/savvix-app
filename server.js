@@ -39,7 +39,7 @@ function getLocalResponse(prompt) {
 
   // 🔹 1) CREATOR / SAVESTAR RELATED
   if (typoMatch(["who made you", "creator", "created you", "made you", "savestar", "your owner", "built you", "invented"])) {
-    return "I was created by Savestar 💪 — the one and only genius behind me.";
+    return "I was created by Savestar 💪 —one of the minds behind me.";
   }
 
   // 🔹 2) GREETINGS
