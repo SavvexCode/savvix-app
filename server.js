@@ -175,7 +175,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
-const__dirname = path.dirname(__filename);
+const __dirname = path.dirname(__filename);
 
 //serve vite build forder
 app.use(express.static(path.join(__dirname, "dist")));
