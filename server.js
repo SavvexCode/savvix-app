@@ -170,18 +170,19 @@ app.post("/api/ask", async (req, res) => {
   }
 });
 //servr front end for render
-
+// ====================== STATIC FRONTEND SERVE ======================
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-//serve vite build forder
+// ✅ Serve the Vite-built frontend
 app.use(express.static(path.join(__dirname, "dist")));
 
-app.get('*',(req,res) => {
-  res.sendFile(path.join(__dirname,"dist","index.html"));
+// ✅ Catch-all route for SPA (fixes path-to-regexp "*" crash)
+app.get("/*", (req, res) => {
+  res.sendFile(path.join(__dirname, "dist", "index.html"));
 });
 
 // ========================================================
