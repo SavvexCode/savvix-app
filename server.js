@@ -169,6 +169,20 @@ app.post("/api/ask", async (req, res) => {
     res.status(500).json({ error: "Gemini request failed" });
   }
 });
+//servr front end for render
+
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const__dirname = path.dirname(__filename);
+
+//serve vite build forder
+app.use(express.static(path.join(__dirname, "dist")));
+
+app.get("*",(req,res) => {
+  res.sendFile(path.join(__dirname,"dist","index.html"));
+});
 
 // ========================================================
 // 4️⃣ START SERVER
