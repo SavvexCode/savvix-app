@@ -1,3 +1,4 @@
+//AI.jsx
 import React, { useState, useEffect, useRef } from "react";
 import "./AI.css";
 import { auth, db } from "../../firebase";
@@ -100,7 +101,7 @@ export default function AI() {
     if (local) return local;
     try {
       setIsTyping(true);
-      const res = await fetch("http://localhost:5000/api/ask", {
+      const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: text }),
