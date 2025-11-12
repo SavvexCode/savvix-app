@@ -87,6 +87,13 @@ function getLocalResponse(prompt) {
     return "Savestar my core creator 🔥 — One of the minds behind me.";
   }
 
+  if(typoMatch(["Tuntufye"])) {
+    return "The name Tuntufye means 'Praise' its a Chewa phrase that might also mean 'we will see'.That said theres also an artist 'Lil 003' his name's Tuntufye, you might wanna check his music.. songs like 'ooh yeah' with goruto uchiha (a pretty dark tall artis lil 003😅)"
+  }
+  if(typoMatch(["Lil 003"])) {
+    return "lil 003 is an artist with several hits like 'ooh-Yeah'xGoruto Uchika,won an oscah at MH Eyes awards(you might not know these awards😏 its legendary stuff🤞) a pretty talented artist "
+  }
+
   // 🔹 10) STATIC FALLBACK (uses old map)
   const staticKey = Object.keys(localResponses).find(k => prompt.includes(k));
   if (staticKey) return localResponses[staticKey];
