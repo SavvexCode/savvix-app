@@ -1,0 +1,76 @@
+
+/* ROOT LAYOUT */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  width: 100%;
+  height: 100vh;
+  background: #000;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ---------------- TOP BAR ---------------- */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 55px;
+  width: 100%;
+  background: #0a0a0a;
+  border-bottom: 1px solid #151515;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  z-index: 50;
+}
+
+.topbar-title {
+  margin-left: 1rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #00ffbb;
+}
+
+.topbar-btn {
+  background: transparent;
+  border: none;
+  color: #eaeaea;
+  font-size: 1.5rem;
+  margin-right: .7rem;
+  cursor: pointer;
+}
+
+/* Push content under topbar */
+.settings-content {
+  padding: 5rem 2rem 2rem 2rem;
+  overflow-y: auto;
+  color: white;
+}
+
+/* ----------- MOBILE RESPONSIVE ------------ */
+@media (max-width: 768px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  /* Sidebar hidden on mobile unless open */
+  .sidebar {
+    position: fixed;
+    top: 55px; /* under top bar */
+    left: -260px;
+    width: 260px;
+    height: calc(100vh - 55px);
+    background: #0a0a0a;
+    transition: left 0.3s ease;
+    z-index: 40;
+  }
+
+  .sidebar.open {
+    left: 0;
+  }
+
+  .settings-content {
+    padding: 5rem 1rem 2rem 1rem;
+  }
+}

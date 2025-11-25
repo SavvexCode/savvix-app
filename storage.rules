@@ -1,12 +1,23 @@
 rules_version = '2';
-
-// Craft rules based on data in your Firestore database
-// allow write: if firestore.get(
-//    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if false;
+
+    // -----------------------------
+    // USERS PROFILE IMAGES
+    // Upload path: /users/{uid}/profile.jpg
+    // -----------------------------
+    match /users/{userId}/{allPaths=**} {
+      
+      // Read (only your own)
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+
+      // Write (only your own)
+      allow write: if request.auth != null
+                   && request.auth.uid == userId;
     }
+
+
+    // Add more paths for AI settings exports, logs, backups…
   }
 }

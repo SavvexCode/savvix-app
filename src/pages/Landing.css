@@ -156,11 +156,12 @@ input::placeholder {
 #logo{
   position: fixed;
   top: 0;
-  left: 5%;
+  left: 40%;
   animation: logi;
   animation-play-state: running;
   animation-iteration-count: infinite;
   animation-duration: 5s;
+  margin-top: 2px;
 }
 
 @keyframes logi{

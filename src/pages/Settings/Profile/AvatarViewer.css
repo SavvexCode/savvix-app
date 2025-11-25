@@ -1,0 +1,31 @@
+/* src/pages/Profile/AvatarViewer.css */
+.avatar-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: grid;
+  place-items: center;
+  z-index: 9999;
+  animation: fadeIn .18s ease;
+}
+.avatar-viewer-inner {
+  max-width: 95vw;
+  max-height: 95vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.avatar-full {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.7);
+  transform-origin:center;
+  animation: popIn .2s ease;
+}
+@keyframes fadeIn { from {opacity:0} to {opacity:1} }
+@keyframes popIn { from { transform: scale(.95); opacity:0 } to { transform: scale(1); opacity:1 } }
+
+
+
+

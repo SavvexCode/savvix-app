@@ -1,0 +1,172 @@
+
+
+/* ------------------------ PAGE WRAPPER ------------------------ */
+.security-page {
+  padding: 1.5rem;
+  width: 100%;
+  overflow-y: auto;
+}
+
+.security-container {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* ------------------------ CARD ------------------------ */
+.sec-card {
+  padding: 1.8rem;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+}
+
+.sec-card h2 {
+  margin-bottom: 1.2rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* ------------------------ INFO ROW ------------------------ */
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+
+.info-row label {
+  color: #b5b5b5;
+  font-size: 0.95rem;
+}
+
+.value {
+  font-size: 1rem;
+  color: #eee;
+  font-weight: 500;
+}
+
+.uid {
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+/* Copy UID */
+.uid-row {
+  align-items: center;
+}
+
+.uid-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #00ff9d;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #000;
+}
+
+/* Verification badges */
+.verified {
+  color: #00ff9d;
+  font-weight: 700;
+}
+
+.not-verified {
+  color: #ff5f5f;
+  font-weight: 700;
+}
+
+/* ------------------------ FIELDS ------------------------ */
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  position: relative;
+}
+
+.field label {
+  color: #bbb;
+  margin-bottom: 5px;
+}
+
+.field input {
+  padding: 0.6rem;
+  border-radius: 10px;
+  border: 1px solid #1c1c1c;
+  background: #000;
+  color: #fff;
+  width: 100%;
+}
+
+/* ---------------- EYEBALL ---------------- */
+.pass-field .eye {
+  position: absolute;
+  right: 12px;
+  top: 38px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  opacity: 0.7;
+}
+
+/* ------------------------ BUTTONS ------------------------ */
+.btn {
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 0.3rem;
+  border: none;
+}
+
+.btn.primary {
+  background: #00ff9d;
+  color: #000;
+}
+
+.btn.verify {
+  margin-top: 1rem;
+  background: #00ff9d;
+  color: #000;
+}
+
+/* ------------------------ RED DANGER BUTTONS ------------------------ */
+.btn.red {
+  background: #ff4444;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+  margin-bottom: 0.5rem;
+}
+
+.btn.red-outline {
+  background: transparent;
+  border: 2px solid #ff4444;
+  color: #ff4444;
+  margin-top: 0.5rem;
+}
+
+/* ------------------------ SECURITY NOTES ------------------------ */
+.security-notes {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: #999;
+  line-height: 1.4rem;
+}
+
+/* ------------------------ RESPONSIVE ------------------------ */
+@media (max-width: 768px) {
+  .info-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

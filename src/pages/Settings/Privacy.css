@@ -1,0 +1,136 @@
+.privacy-page {
+  width: 100%;
+  padding: 1.5rem;
+  color: #fff;
+  overflow-y: auto;
+}
+
+.privacy-container {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.privacy-title {
+  font-size: 1.7rem;
+  color: #00ff9d;
+  font-weight: 700;
+}
+
+/* ---- Cards ---- */
+.privacy-card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1.8rem;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+}
+
+.privacy-card h3 {
+  margin-bottom: 1rem;
+  color: #00ff9d;
+  font-size: 1.2rem;
+}
+
+/* ---- Switch Rows ---- */
+.switch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.7rem 0;
+  color: #ccc;
+  font-size: 0.95rem;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 24px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0;
+  right: 0; bottom: 0;
+  background-color: #202020;
+  transition: 0.3s;
+  border-radius: 34px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+input:checked + .slider {
+  background-color: #00ff9d;
+}
+
+input:checked + .slider:before {
+  transform: translateX(22px);
+}
+
+/* ---- Buttons ---- */
+.btn {
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 0.4rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: #eee;
+}
+
+.btn.primary {
+  background: #00ff9d;
+  color: #000;
+}
+
+.btn.ghost {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #ccc;
+  background: transparent;
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.note.muted {
+  color: #999;
+  font-size: 0.9rem;
+  padding-bottom: 2rem;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  .privacy-container {
+    padding-bottom: 2rem;
+  }
+
+  .data-actions {
+    flex-direction: column;
+  }
+}

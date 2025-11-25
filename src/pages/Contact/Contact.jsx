@@ -92,7 +92,11 @@ export default function Contact() {
             <br />
             <strong>🌍 Vision:</strong> To empower the world through tech and AI innovation.
           </p>
-
+          <br></br>
+          <h3>who will find savvix helpful?</h3>
+          <p><i>-whelther you are a student,a tech euthiast or a just have sense of intrest in any field savvix has got you covered.we also free ai features from ai turtors to youtube video recomendations. </i></p>
+          <p id="t"><i id="t">-You are a finale with your projects rotting,all hope lost?
+            dont stress much savvix got it under control,make your time matter and join savvix communities upload your projects meet investors and team mates,lets code together and earn you are never too little to dream big. </i></p>
           <button
             onClick={() => setShowExtra(false)}
             className="neon-btn back-btn"

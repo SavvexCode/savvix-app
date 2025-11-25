@@ -1,203 +1,378 @@
-// --- server.js ---
+// server.js
+// Main backend for Savvix
+// - Per-user file-backed memory (memory/<user>.json)
+// - Local replies via localBrain.js
+// - Fallback to Gemini with trimmed prompt, caching, timeout
+// - Admin endpoints protected by x-admin-key header
+// - Minimal rate-limiting and debounced saves to reduce disk churn / data
+
 import express from "express";
 import bodyParser from "body-parser";
 import fetch from "node-fetch";
 import dotenv from "dotenv";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
+import fs from "fs";
+
+import {
+  getLocalResponse,
+  listLocalReplies,
+  addLocalReply,
+  removeLocalReply,
+  setMemory,
+  getMemory,
+} from "./localBrain.js";
 
 dotenv.config();
 
 const app = express();
-app.use(cors({
-  origin:"*",
-  methods: ["GET","POST"],
-  allowedHeaders: ["Content-Type"],
-}));
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type", "x-admin-key", "x-user-id"],
+  })
+);
 app.use(bodyParser.json());
 
+// -------------------- config --------------------
+const PORT = process.env.PORT || 5000;
+const MEMORY_DIR = path.resolve(process.cwd(), "memory");
+if (!fs.existsSync(MEMORY_DIR)) fs.mkdirSync(MEMORY_DIR, { recursive: true });
 
-// 1️⃣ LOCAL SMART RESPONSE SECTION
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 10000; // 10s
+const CACHE_MAX = Number(process.env.AI_CACHE_MAX) || 400;
 
-// --- Base local reples (simple keywors) ---
-const localResponses = {
-  "hello": "Hey there! How can I assist you today?",
-  "hi": "Hi 👋, how’s your day going?",
-  "thanks": "Anytime 👍.",
-  "what is savvix": "Savvix is your all-in-one smart campus assistant 🤖.",
-  "bye": "Catch you later 👋.",
-};
-
-// --- SMART LOCAL HANDLER ---
-// yes it also hundles your foolish typos
-function getLocalResponse(prompt) {
-  if (!prompt) return null;
-  prompt = prompt.toLowerCase().trim();
-
-  // Small helper to catch typos (checks if any keyword is *roughly* inside text)
-  const typoMatch = (keywords = []) =>
-    keywords.some(word => prompt.includes(word) || prompt.replace(/[^a-z]/g, "").includes(word.replace(/[^a-z]/g, "")));
-
-  // 🔹 1) CREATOR / SAVESTAR RELATED
-  if (typoMatch(["who made you", "creator", "created you", "made you", "savestar", "your owner", "built you", "invented"])) {
-    return "I was created by Savestar 💪 —one of the minds behind me.";
+// -------------------- simple in-memory cache (LRU-ish by size) --------------------
+const aiCache = new Map();
+function cacheSet(key, value) {
+  if (aiCache.size >= CACHE_MAX) {
+    const firstKey = aiCache.keys().next().value;
+    aiCache.delete(firstKey);
   }
-
-  // 🔹 2) GREETINGS
-  if (typoMatch(["hi", "hello", "hey", "yo", "heyy", "goodmorning", "goodafternoon", "goodevening"])) {
-    return "Hey there 👋! Savvix here — how can I help today?";
-  }
-
-  // 🔹 3) FAREWELLS
-  if (typoMatch(["bye", "goodbye", "see you", "later", "cya", "peace"])) {
-    return "Catch you later 👋 — don’t forget to come back soon!";
-  }
-
-  // 🔹 4) THANKS
-  if (typoMatch(["thanks", "thankyou", "thx", "appreciate", "cheers"])) {
-    return "Anytime 👍 — I got you!";
-  }
-
-  // 🔹 5) FEELINGS / STATUS
-  if (typoMatch(["how are you", "how r u", "you good", "you okay", "whatsup", "sup", "what’s up"])) {
-    return "I’m great 😎, always ready to assist you!";
-  }
-
-  // 🔹 6) IDENTITY
-  if (typoMatch(["who are you", "what are you", "your name", "who is savvix", "what is savvix"])) {
-    return "I’m Savvix 🤖 — your campus AI assistant built by Savestar.";
-  }
-
-  // 🔹 7) PURPOSE / ABILITIES
-  if (typoMatch(["what can you do", "your purpose", "how can you help", "what do you know"])) {
-    return "I can chat, assist with campus info, tech help and more 💡. Try asking me anything!";
-  }
-
-  // 🔹 8) FUN / JOKES
-  if (typoMatch(["joke", "make me laugh", "funny", "tell me a joke"])) {
-    const jokes = [
-      "Why did the computer catch a cold? Because it had too many windows 🤧💻",
-      "Why do programmers prefer dark mode? Because light attracts bugs 🪲",
-      "My code once worked on the first try. Just kidding 😅",
-    ];
-    return jokes[Math.floor(Math.random() * jokes.length)];
-  }
-
-  // 🔹 9) ABOUT SAVESTAR
-  if (typoMatch(["who is savestar", "tell me about savestar","who created you"])) {
-    return "Savestar my core creator 🔥 — One of the minds behind me.";
-  }
-
-  if(typoMatch(["Tuntufye"])) {
-    return "The name Tuntufye means 'Praise' its a Chewa phrase that might also mean 'we will see'.That said theres also an artist 'Lil 003' his name's Tuntufye, you might wanna check his music.. songs like 'ooh yeah' with goruto uchiha (a pretty dark tall artis lil 003😅)"
-  }
-  if(typoMatch(["Lil 003"])) {
-    return "lil 003 is an artist with several hits like 'ooh-Yeah'xGoruto Uchika,won an oscah at MH Eyes awards(you might not know these awards😏 its legendary stuff🤞) a pretty talented artist "
-  }
-
-  // 🔹 10) STATIC FALLBACK (uses old map)
-  const staticKey = Object.keys(localResponses).find(k => prompt.includes(k));
-  if (staticKey) return localResponses[staticKey];
-
-  // 🔹 Nothing matched
-  return null;
+  aiCache.set(key, { text: value, ts: Date.now() });
+}
+function cacheGet(key) {
+  const v = aiCache.get(key);
+  return v ? v.text : null;
 }
 
-/*
-HOW TO ADD OTHER RESPONSES, YES SOME FOOLS DONT KNOW HOW
----------------------------------------
-→ Add new blocks above “STATIC FALLBACK” like this:
-if (typoMatch(["keyword1", "keyword2"])) {
-  return "Your custom reply text here.";
+// -------------------- helper logging --------------------
+function logIncoming(prompt, userId = "guest") {
+  console.log("────────────────────────────────────────");
+  console.log(`🔔 Incoming prompt (user=${userId}):`, String(prompt).slice(0, 300));
+  console.log("time:", new Date().toISOString());
 }
 
-→ You can list as many variations as you want inside the array.
-→ Example:
-if (typoMatch(["what is ai", "define ai", "artificial intelligence"])) {
-  return "AI is the simulation of human intelligence by computers 🤖.";
-}
-*/
-
-// 2️⃣ GEMINI API HANDLER
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-if (!GEMINI_API_KEY) {
-  console.error("❌ No Gemini API key found in .env");
-  process.exit(1);
+// -------------------- per-user memory helpers --------------------
+function userMemoryPath(userId) {
+  const safe = String(userId || "guest").replace(/[^a-z0-9_\-]/gi, "_");
+  return path.join(MEMORY_DIR, `memory_${safe}.json`);
 }
 
-// Optional: List models
-app.get("/api/models", async (req, res) => {
+function loadUserMemory(userId) {
+  const file = userMemoryPath(userId);
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${process.env.GEMINI_API_KEY}`
-    );
-    const data = await response.json();
-    res.json(data);
+    if (!fs.existsSync(file)) {
+      const base = { user: {}, convo: [] };
+      fs.writeFileSync(file, JSON.stringify(base, null, 2));
+      return base;
+    }
+    const raw = fs.readFileSync(file, "utf8");
+    return JSON.parse(raw || "{}");
   } catch (err) {
-    console.error("❌ Model check failed:", err);
-    res.status(500).json({ error: "Failed to fetch models" });
+    console.error("loadUserMemory error:", err);
+    return { user: {}, convo: [] };
   }
-});
+}
 
-// 3️⃣ MAIN AI ENDPOINT
-//Dont touch it if it works leave it.had me debugging for a whol week
-app.post("/api/ask", async (req, res) => {
-  const prompt = req.body.prompt?.trim();
-  if (!prompt) return res.status(400).json({ error: "No prompt provided" });
-
-  // --- SMART LOCAL MATCH FIRST ---
-  const localText = getLocalResponse(prompt);
-  if (localText) {
-    console.log("✅ Local match found:", localText);
-    return res.json({ text: localText });
-  }
-
-  // --- FALLBACK TO GEMINI ---
+function saveUserMemory(userId, data) {
+  const file = userMemoryPath(userId);
   try {
-    console.log("🌐 No local match → sending to Gemini...");
+    fs.writeFileSync(file, JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.error("saveUserMemory error:", err);
+  }
+}
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      }
-    );
+// debounced saves map (coalesce writes)
+const pendingSaves = new Map();
+function saveUserMemoryDebounced(userId, data) {
+  if (pendingSaves.has(userId)) return;
+  const t = setTimeout(() => {
+    try {
+      saveUserMemory(userId, data);
+    } catch (e) {
+      console.error("debounced save error:", e);
+    } finally {
+      pendingSaves.delete(userId);
+    }
+  }, 700);
+  pendingSaves.set(userId, t);
+}
 
-    const data = await response.json();
-    console.log("🔹 Gemini raw response:", JSON.stringify(data, null, 2));
+// -------------------- Savvix personality kernel (trimmed) --------------------
+const SAVVIX_KERNEL = `You are Savvix, a concise confident assistant created by Savestar.
+Tone: modern, helpful, slightly savage when appropriate, never rude.
+RULES:
+- Only mention your creator (Savestar) when the user directly asks about creator / who you are / purpose.
+- Do not repeat previous sentences verbatim.
+- Keep responses practical and concise unless user requests a creative story.
+`;
 
-    const text =
+// -------------------- Accent / Style transformer --------------------
+function applySavvixAccent(text, opts = { noSignature: false }) {
+  if (!text) return "";
+  let out = String(text).trim();
+
+  // small transformations for consistent voice
+  out = out.replace(/\bcannot\b/gi, "can't");
+  out = out.replace(/\bdo not\b/gi, "don't");
+  out = out.replace(/\byou are\b/gi, "you're");
+  out = out.replace(/\bwill not\b/gi, "won't");
+
+  // avoid appending signature for long code blocks or story mode if user asked not to
+  if (!opts.noSignature && !/—\s*Savvix/i.test(out) && !/savvix\s*🟣/i.test(out)) {
+    // only append short signature when reply is short-ish (not huge code or long story)
+    if (out.split("\n").length <= 12 && out.length < 1200) {
+      out += "\n\n— Savvix 🟣";
+    }
+  }
+  return out;
+}
+
+// -------------------- Gemini wrapper with timeout + cache --------------------
+async function callGemini(finalPrompt) {
+  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY missing");
+
+  // Try cache
+  const fromCache = cacheGet(finalPrompt);
+  if (fromCache) return fromCache;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
+  const payload = { contents: [{ parts: [{ text: finalPrompt }] }] };
+
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeout);
+
+    if (!resp.ok) {
+      const status = resp.status;
+      const txt = await resp.text().catch(() => "");
+      throw new Error(`Gemini HTTP ${status} - ${txt.slice(0, 300)}`);
+    }
+
+    const data = await resp.json().catch(() => null);
+    const candidateText =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       data?.candidates?.[0]?.output_text ||
-      "Sorry, I couldn’t understand that.";
+      null;
 
-    res.json({ text });
+    if (!candidateText) {
+      console.warn("Gemini returned no text, head:", JSON.stringify(data).slice(0, 400));
+      throw new Error("no_candidate_text");
+    }
+
+    cacheSet(finalPrompt, candidateText);
+    return candidateText;
   } catch (err) {
-    console.error("❌ Gemini API error:", err);
-    res.status(500).json({ error: "Gemini request failed" });
+    if (err.name === "AbortError") throw new Error("Gemini request timed out");
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// -------------------- Prompt builder (trimmed) --------------------
+function buildFinalPrompt(userPrompt, userMemory) {
+  // Keep memory summary short:
+  const prefs = userMemory?.user?.prefs || {};
+  const prefsSummary = Object.keys(prefs).length ? `User prefs: ${JSON.stringify(prefs)}\n` : "";
+
+  // Use at most last 3 short convo lines
+  const recentArr = (userMemory?.convo || []).slice(-3);
+  const recent = recentArr.join("\n");
+
+  // Final context: kernel + tiny memory + recent + user question
+  const context = `${SAVVIX_KERNEL}
+${prefsSummary}
+Recent:
+${recent || "(none)"}
+
+User: ${userPrompt}
+Answer concisely.`;
+  // keep it small
+  return context.slice(0, 6000);
+}
+
+// -------------------- Light per-user request limiter (sliding window) --------------------
+const userRequests = new Map(); // userId -> [timestamps]
+const LIMIT_COUNT = Number(process.env.RATE_LIMIT_COUNT) || 12;
+const LIMIT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS) || 60 * 1000; // 1 min
+
+function recordAndCheckRate(userId) {
+  const now = Date.now();
+  const arr = userRequests.get(userId) || [];
+  // keep only within window
+  const filtered = arr.filter((t) => now - t < LIMIT_WINDOW_MS);
+  filtered.push(now);
+  userRequests.set(userId, filtered);
+  return filtered.length <= LIMIT_COUNT;
+}
+
+// -------------------- API: ask --------------------
+app.post("/api/ask", async (req, res) => {
+  const promptRaw = req.body?.prompt;
+  const userId = req.body?.userId || req.headers["x-user-id"] || "guest";
+
+  if (!promptRaw) return res.status(400).json({ error: "No prompt provided" });
+
+  logIncoming(promptRaw, userId);
+
+  // simple rate-check
+  if (!recordAndCheckRate(userId)) {
+    return res.status(429).json({ error: "Too many requests. Slow down." });
+  }
+
+  // load per-user memory and inject into localBrain
+  const userMemory = loadUserMemory(userId);
+  setMemory(userMemory); // localBrain.js can read memory via getMemory/setMemory
+
+  // 1) Local brain attempt
+  try {
+    const local = getLocalResponse(promptRaw);
+    if (local) {
+      // update per-user memory minimally
+      userMemory.convo = userMemory.convo || [];
+      userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
+      userMemory.convo.push(`savvix_local: ${String(local).slice(0, 300)}`);
+      if (userMemory.convo.length > 1000) userMemory.convo = userMemory.convo.slice(-1000);
+      saveUserMemoryDebounced(userId, userMemory);
+
+      return res.json({ text: local, source: "local" });
+    }
+  } catch (err) {
+    console.error("Local brain error:", err);
+    // continue to Gemini fallback
+  }
+
+  // 2) Call Gemini
+  try {
+    const finalPrompt = buildFinalPrompt(promptRaw, userMemory);
+    const rawText = await callGemini(finalPrompt);
+    // avoid adding signature when user asked for long text (heuristic)
+    const styled = applySavvixAccent(rawText, { noSignature: rawText.length > 1200 });
+
+    // update memory
+    userMemory.convo = userMemory.convo || [];
+    userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
+    userMemory.convo.push(`savvix_gemini: ${String(styled).slice(0, 800)}`);
+    if (userMemory.convo.length > 1000) userMemory.convo = userMemory.convo.slice(-1000);
+    saveUserMemoryDebounced(userId, userMemory);
+
+    return res.json({ text: styled, source: "gemini" });
+  } catch (err) {
+    console.error("AI error:", err?.message || err);
+    return res.status(500).json({ error: "AI request failed", details: String(err) });
   }
 });
-// ====================== STATIC FRONTEND SERVE ======================
-import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// -------------------- Admin endpoints --------------------
+function checkAdmin(req) {
+  const adminKey = req.headers["x-admin-key"];
+  return adminKey && process.env.ADMIN_KEY && adminKey === process.env.ADMIN_KEY;
+}
 
-// ✅ Serve built frontend
-app.use(express.static(path.join(__dirname, "dist")));
-
-// ✅ Fix for Node 22 + path-to-regexp by using regex instead of '*'
-app.get(/.*/, (req, res) => {
-  res.sendFile(path.join(__dirname, "dist", "index.html"));
+app.get("/api/admin/memory/list", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  try {
+    const files = fs.readdirSync(MEMORY_DIR).filter((f) => f.endsWith(".json"));
+    return res.json({ files });
+  } catch (err) {
+    return res.status(500).json({ error: "failed to list memories" });
+  }
 });
 
-// ========================================================
-// 4️⃣ START SERVER
-// ========================================================
-console.log("Loaded key:", GEMINI_API_KEY ? "✅ key found" : "❌ no key found");
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+app.get("/api/admin/memory/get", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  const userId = req.query.userId;
+  if (!userId) return res.status(400).json({ error: "userId required" });
+  try {
+    const data = loadUserMemory(userId);
+    return res.json({ ok: true, data });
+  } catch (err) {
+    return res.status(500).json({ error: "failed to read memory" });
+  }
+});
+
+app.post("/api/admin/memory/resetUser", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  const { userId } = req.body || {};
+  if (!userId) return res.status(400).json({ error: "userId required" });
+  saveUserMemory(userId, { user: {}, convo: [] });
+  return res.json({ ok: true });
+});
+
+app.get("/api/local/list", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  try {
+    const list = listLocalReplies();
+    res.json({ count: list.length, list });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to list local replies" });
+  }
+});
+
+app.post("/api/local/add", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  const { key, reply } = req.body || {};
+  if (!key || !reply) return res.status(400).json({ error: "key and reply required" });
+  try {
+    addLocalReply(key, reply);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to add local reply" });
+  }
+});
+
+app.post("/api/local/remove", (req, res) => {
+  if (!checkAdmin(req)) return res.status(403).json({ error: "forbidden" });
+  const { key } = req.body || {};
+  if (!key) return res.status(400).json({ error: "key required" });
+  try {
+    removeLocalReply(key);
+    return res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to remove local reply" });
+  }
+});
+
+// -------------------- Serve static react app if present --------------------
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distPath = path.join(__dirname, "dist");
+
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
+
+// -------------------- Start server --------------------
+app.listen(PORT, () => {
+  console.log(`🚀 Savvix server running on port ${PORT}`);
+  console.log("Loaded GEMINI key:", GEMINI_API_KEY ? "✅ yes" : "❌ no");
+  console.log("Admin endpoint:", process.env.ADMIN_KEY ? "✅ enabled" : "❌ disabled");
+});

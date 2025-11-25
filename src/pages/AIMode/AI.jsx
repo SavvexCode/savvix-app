@@ -1,24 +1,21 @@
-//AI.jsx
+// AI.jsx
+// UI unchanged. Logic updated to:
+// - remove frontend-local replies (all local replies are server/localBrain authoritative)
+// - send userId + convo snippet to server for per-user memory
+// - robust auth listener and message load/save
+// - no UI / CSS changes (kept exactly)
+
 import React, { useState, useEffect, useRef } from "react";
 import "./AI.css";
 import { auth, db } from "../../firebase";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   collection,
   addDoc,
   getDocs,
   query,
   orderBy,
-  where,
 } from "firebase/firestore";
-
-const LOCAL_REPLIES = {
-  hi: "Hey there 👋, Savvix here! How can I help?",
-  hello: "Hello! How's your day going so far?",
-  thanks: "Anytime 👍",
-  whomadeyou: "I was created by Savestar — your campus AI.",
-  savvix: "Yep, that's me 😎",
-  bye: "Catch you later 👋",
-};
 
 export default function AI() {
   const [messages, setMessages] = useState([
@@ -29,39 +26,65 @@ export default function AI() {
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  // 🌀 Scroll down when messages update
+  // track current signed-in user id
+  const [uid, setUid] = useState(null);
+
+  // API root - set REACT_APP_API_URL in your env for production, otherwise empty => same origin
+  const API_ROOT = import.meta.env.REACT_APP_API_URL ||"";
+
+  // scroll to bottom when messages change
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, isTyping]);
 
-  // 🧠 Load user-specific chat history
+  // auth listener - load messages for user when they sign in
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const loadMessages = async () => {
-      try {
-        const q = query(
-          collection(db, "messages", user.uid, "userMessages"),
-          orderBy("timestamp", "asc")
-        );
-        const snapshot = await getDocs(q);
-        const loaded = snapshot.docs.map((doc) => doc.data());
-        if (loaded.length) setMessages(loaded);
-      } catch (err) {
-        console.error("Failed to load messages:", err);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      const newUid = user?.uid || null;
+      setUid(newUid);
+      if (newUid) loadMessagesForUser(newUid);
+      else {
+        // keep welcome message if logged out
+        setMessages((prev) => {
+          if (!prev || prev.length === 0) {
+            return [{ sender: "bot", text: "Welcome to Savvix AI — ask me anything.", id: "m-start" }];
+          }
+          return prev;
+        });
       }
-    };
-
-    loadMessages();
+    });
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 💾 Save each message (user-based)
+  // load messages from Firestore for signed-in user
+  const loadMessagesForUser = async (userId) => {
+    if (!userId) return;
+    try {
+      const q = query(collection(db, "messages", userId, "userMessages"), orderBy("timestamp", "asc"));
+      const snapshot = await getDocs(q);
+      const loaded = snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          sender: data.sender || "bot",
+          text: data.text || "",
+          id: data.id || doc.id || `${Date.now()}-${Math.random()}`,
+          timestamp: data.timestamp || null,
+        };
+      });
+      if (loaded.length) setMessages(loaded);
+    } catch (err) {
+      console.error("Failed to load messages:", err);
+    }
+  };
+
+  // save message to Firestore per-user
   const saveMessage = async (msg) => {
     const user = auth.currentUser;
-    if (!user) return; // guest → skip
+    const userId = user?.uid;
+    if (!userId) return; // guest -> skip persisting in Firestore
     try {
-      await addDoc(collection(db, "messages", user.uid, "userMessages"), {
+      await addDoc(collection(db, "messages", userId, "userMessages"), {
         sender: msg.sender,
         text: msg.text,
         timestamp: new Date(),
@@ -71,6 +94,7 @@ export default function AI() {
     }
   };
 
+  // add message locally and persist
   const addMessage = (sender, text) => {
     const newMsg = { sender, text, id: `${Date.now()}-${Math.random()}` };
     setMessages((prev) => [...prev, newMsg]);
@@ -86,28 +110,42 @@ export default function AI() {
     el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
   };
 
-  const localReply = (userText) => {
-    if (!userText) return null;
-    const key = userText.trim().toLowerCase();
-    if (LOCAL_REPLIES[key]) return LOCAL_REPLIES[key];
-    for (const k of Object.keys(LOCAL_REPLIES)) {
-      if (key.includes(k)) return LOCAL_REPLIES[k];
+  // Build a short convo snippet for server (last 5 messages)
+  const convoSnippet = () => {
+    try {
+      return messages.slice(-5).map((m) => `${m.sender}: ${m.text}`).join("\n");
+    } catch {
+      return "";
     }
-    return null;
   };
 
+  // Query backend for an AI response (server handles local replies vs Gemini)
   const getAIResponse = async (text) => {
-    const local = localReply(text);
-    if (local) return local;
+    setIsTyping(true);
     try {
-      setIsTyping(true);
+      const body = {
+        prompt: text,
+        userId: uid || "guest",
+        convo: convoSnippet(),
+      };
+
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text }),
+        body: JSON.stringify(body),
       });
+
+      if (!res.ok) {
+        let errBody = "";
+        try {
+          errBody = await res.json();
+        } catch {}
+        console.warn("AI fetch non-ok:", res.status, errBody);
+        return "⚠️ AI backend error. Try again later.";
+      }
+
       const data = await res.json();
-      return data.text || "⚠️ No response from AI. Check your connection.";
+      return data?.text || "⚠️ No response from AI. Check your connection.";
     } catch (err) {
       console.error("AI fetch error:", err);
       return "Hmm... I couldn't reach the AI service.";
@@ -120,6 +158,7 @@ export default function AI() {
     const text = input.trim();
     if (!text) return;
 
+    // add user's message
     addMessage("user", text);
     setInput("");
     if (inputRef.current) {
@@ -127,9 +166,8 @@ export default function AI() {
       inputRef.current.style.overflowY = "hidden";
     }
 
-    setIsTyping(true);
+    // get reply (server decides local vs remote)
     const reply = await getAIResponse(text);
-    setIsTyping(false);
     addMessage("bot", reply);
   };
 
@@ -157,10 +195,7 @@ export default function AI() {
         <div className="ai-chat-box">
           <div className="ai-messages">
             {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`ai-msg ${msg.sender === "bot" ? "ai-bot" : "ai-user"}`}
-              >
+              <div key={msg.id} className={`ai-msg ${msg.sender === "bot" ? "ai-bot" : "ai-user"}`}>
                 <div className="bubble">{msg.text}</div>
               </div>
             ))}

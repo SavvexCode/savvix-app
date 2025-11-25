@@ -30,7 +30,7 @@ export default function Home() {
         <nav className="nav-buttons">
           <Link to="/ai" className="nav-btn">AI MODE</Link>
           <Link to="/community" className="nav-btn">COMMUNITY</Link>
-          <Link to="/profile" className="nav-btn">PROFILE</Link>
+          <Link to="/Settings" className="nav-btn">PROFILE</Link>
           <Link to="/contact" className="nav-btn">CONTACT</Link>
         </nav>
       </header>
@@ -44,9 +44,9 @@ export default function Home() {
 
       {/* Floating logout button */}
       <div
-        className={`logout-wrapper ${showLogout ? "show" : ""}`}
-        onMouseEnter={() => setShowLogout(true)}
-        onMouseLeave={() => setShowLogout(false)}
+        //className={`logout-wrapper ${showLogout ? "show" : ""}`}
+        //onMouseEnter={() => setShowLogout(true)}
+        //onMouseLeave={() => setShowLogout(false)}
       >
         <button className="logout-toggle">
           <i className="logout-icon">⚙️</i>
