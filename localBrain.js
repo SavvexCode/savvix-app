@@ -81,7 +81,7 @@ const phraseHandlers = [
   {
     phrases:["emog","who is emog"],
     reply:
-      "yoh emog is some interverted kid bro gets stuck in if loops😅"
+      "yoh emog is some interverted kid bro gets stuck in if loops😅 "
   }
 ];
 
