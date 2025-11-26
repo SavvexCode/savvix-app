@@ -1,0 +1,21 @@
+{
+  "name": "Savvix",
+  "short_name": "Savvix",
+  "description": "Savvix — your smart assistant",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "icons": [
+    {
+      "src": "/savvix-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/savvix-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

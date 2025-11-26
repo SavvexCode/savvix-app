@@ -2,10 +2,57 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-project</title>
+
+    <!-- Title + Theme -->
+    <title>Savvix</title>
+    <meta name="theme-color" content="#000000" />
+
+    <!-- Desktop + Mobile unified viewport -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no"
+    />
+
+    <!-- Android full-screen -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="Savvix" />
+
+    <!-- iOS full-screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Savvix" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Description -->
+    <meta name="description" content="Savvix — smart, clean, full-screen assistant." />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/savvix-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/savvix-512.png" />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Prevent overscroll glow on desktop + mobile -->
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        overscroll-behavior: none;
+        height: 100%;
+        width: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        height: 100%;
+        width: 100%;
+      }
+    </style>
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
