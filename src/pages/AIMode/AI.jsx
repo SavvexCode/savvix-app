@@ -16,8 +16,16 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import { useNavigate } from "react-router-dom";
+
 
 export default function AI() {
+
+  const navigate = useNavigate();
+
+  function handleBack() {
+    navigate(-1);
+  }
   const [messages, setMessages] = useState([
     { sender: "bot", text: "Welcome to Savvix AI — ask me anything.", id: "m-start" },
   ]);
@@ -228,6 +236,22 @@ export default function AI() {
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
               <path d="M2 21l21-9L2 3v7l15 2-15 2v7z" fill="#00ffc4" />
             </svg>
+          </button>
+          <button onClick={handleBack} style={{
+            background: "#111",
+            color: "#fff",
+            padding: "10px 16px",
+            border: "1px solid #333",
+            borderRadius: "8px",
+            cursor: "pointer",
+            marginBotton: "15px",
+
+            position: "absolute",
+            top: "10px",
+            left: "10px",
+            zIndex: 99
+          }}>
+            ←
           </button>
         </div>
       </div>
