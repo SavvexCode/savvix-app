@@ -51,6 +51,12 @@
         width: 100%;
       }
     </style>
+    <script>
+      if("ServiceWorker" in navigator) {
+        navigator.serviceWorker.register("/service-worker.js")
+        .catch(err => console.log("SW rregistration failed", err));
+      }
+    </script>
   </head>
 
   <body>
