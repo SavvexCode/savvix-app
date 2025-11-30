@@ -166,6 +166,9 @@ export default function AI() {
     setInput(e.target.value);
     requestAnimationFrame(adjustTextareaHeight);
   };
+  const comingSoon =() => {
+    alert("🚧 coming soon-waiting for savestar.");
+  };
 
   return (
     <div className="ai-fullscreen">
@@ -200,7 +203,7 @@ export default function AI() {
       <div className={`ai-bottom-bar ${input ? "typing" : ""}`}>
         
         {/* attach icon */}
-        <button className="attach-btn">
+        <button className="attach-btn" onClick={comingSoon}>
           📎
         </button>
 
@@ -215,8 +218,18 @@ export default function AI() {
         />
 
         {/* mic icon */}
-        <button className="mic-btn">
-          🎤
+        <button className="mic-btn" onClick={comingSoon} aria-label="Mic">
+          <svg width="28" height="28" viewBox="0 0 80 40">
+            <polyline 
+            points="0,20 10,10 20,30 30,15 40,25 50,5 60,30 70,18 80,20"
+            fill="none"
+            stroke="#00ffd1"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round">
+            </polyline>
+          </svg>
+          
         </button>
 
         {/* send */}
