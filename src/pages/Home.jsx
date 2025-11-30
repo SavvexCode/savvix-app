@@ -1,20 +1,19 @@
 import React, { useState } from "react";
 import "./Home.css";
 import { Link, useNavigate } from "react-router-dom";
-import { auth } from "../firebase"; // import firebase auth
+import { auth } from "../firebase"; 
 import { signOut } from "firebase/auth";
 
 export default function Home() {
-  const [showLogout, setShowLogout] = useState(false);
   const navigate = useNavigate();
 
-  // ✅ Handle logout from Firebase
+  // handle logout (still available if you ever trigger it manually)
   const handleLogout = async () => {
     try {
       await signOut(auth);
-      localStorage.clear(); // clear any cached data
+      localStorage.clear();
       sessionStorage.clear();
-      navigate("/"); // back to landing page
+      navigate("/");
     } catch (error) {
       console.error("Logout failed:", error);
     }
@@ -42,21 +41,7 @@ export default function Home() {
         <Link to="/ai" className="launch-btn">⚡ Launch AI Mode</Link>
       </main>
 
-      {/* Floating logout button */}
-      <div
-        //className={`logout-wrapper ${showLogout ? "show" : ""}`}
-        //onMouseEnter={() => setShowLogout(true)}
-        //onMouseLeave={() => setShowLogout(false)}
-      >
-        <button className="logout-toggle">
-          <i className="logout-icon">⚙️</i>
-        </button>
-        <button className="logout-btn" onClick={handleLogout}>
-          Sign Out
-        </button>
-      </div>
+      {/* ❌ Removed the floating sign-out button completely */}
     </div>
   );
 }
-
-

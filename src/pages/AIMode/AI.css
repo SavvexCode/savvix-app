@@ -1,278 +1,164 @@
-
-/* src/pages/AIMode/AI.css */
-
-/* Reset basics for this component only (avoid global resets) */
-.ai-page-shell {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-  background: linear-gradient(#0b0b0d, #0b0b0d);
-  color: #fff;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-}
-
-/* neon top glow line (thin) */
-.ai-top-glow {
-  position: fixed;
-  top: 8px;
-  left: 0;
-  right: 0;
-  height: 6px;
-  pointer-events: none;
-  background: linear-gradient(90deg, #00ffd5, #36f, #00ffb1);
-  box-shadow: 0 6px 30px rgba(0, 255, 210, 0.12), 0 2px 8px rgba(54, 0, 255, 0.06);
-  border-radius: 6px;
-  max-width: 860px;
-  margin: 0 auto;
-  z-index: 999;
-}
-
-/* main chat container */
-.ai-container {
-  width: 100%;
-  max-width: 420px;     /* phone-first */
-  height: calc(100vh - 120px);
-  background: linear-gradient(180deg, rgba(14,14,16,0.98), rgba(8,8,10,0.98));
-  border-radius: 18px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0,255,200,0.04);
-  padding: 14px;
+/* FULL SCREEN WRAPPER */
+.ai-fullscreen {
+  height: 100vh;
+  width: 100vw;
+  background: #0b0b0d;
   display: flex;
   flex-direction: column;
+  color: #fff;
+  font-family: Inter, sans-serif;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.02);
 }
 
-/* header */
-.ai-header {
+/* ---------- TOP HEADER (WhatsApp Style) ---------- */
+.ai-header-bar {
+  height: 58px;
+  background: #111;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 6px 12px 6px;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  position: sticky;
+  top: 0;
+  z-index: 99;
 }
-.savvix-logo {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  border-radius: 8px;
-  background: rgba(255,255,255,0.03);
-  padding: 6px;
+
+.back-btnz {
+  background: none;
+  border: none;
+  color: #00ffb1;
+  font-size: 24px;
+  cursor: pointer;
+  margin-right: 14px;
 }
-.savvix-title {
+
+.ai-header-title {
+  font-size: 1.1rem;
   font-weight: 700;
   color: #00ffb1;
-  font-size: 1.05rem;
 }
 
-/* chat box grows */
-.ai-chat-box {
-  flex: 1 1 auto;
-  width: 100%;
-  overflow-y: auto;
+/* ---------- CHAT AREA ---------- */
+.ai-chat-area {
+  flex: 1;
   padding: 12px;
-  box-sizing: border-box;
-}
-
-/* messages list */
-.ai-messages {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-bottom: 8px;
 }
 
-/* individual message row */
+/* message rows */
 .ai-msg {
   display: flex;
   align-items: flex-end;
 }
 
-/* bot on left */
-.ai-msg.ai-bot {
-  justify-content: flex-start;
-}
+.ai-bot { justify-content: flex-start; }
+.ai-user { justify-content: flex-end; }
 
-/* user on right */
-.ai-msg.ai-user {
-  justify-content: flex-end;
-}
-
-/* bubble base */
+/* bubbles */
 .bubble {
   max-width: 78%;
   padding: 12px 14px;
   border-radius: 18px;
   font-size: 0.95rem;
   line-height: 1.35;
-  box-shadow: 0 6px 18px rgba(2,6,10,0.6);
 }
 
-/* bot bubble style (dark blue) */
+/* bot bubble */
 .ai-bot .bubble {
-  background: linear-gradient(180deg, rgba(4,8,18,0.95), rgba(7,12,28,0.95));
+  background: rgba(15, 20, 35, 0.95);
   color: #dbe9ff;
   border-radius: 18px 18px 18px 6px;
-  box-shadow: inset 0 -6px 20px rgba(0,0,0,0.35);
 }
 
-/* user bubble style (green) */
+/* user bubble */
 .ai-user .bubble {
-  background: linear-gradient(180deg, #0fa77a, #0ca36d);
+  background: #0fa77a;
   color: #012;
   border-radius: 18px 18px 6px 18px;
-  text-align: left;
-  box-shadow: 0 4px 20px rgba(11,128,96,0.12);
 }
 
-/* typing bubble */
+/* typing dots */
 .bubble-typing {
   background: rgba(8, 10, 15, 0.85);
-  padding: 10px 12px;
   border-radius: 16px;
   width: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 10px 12px;
 }
 
-/* typing dots animation (WhatsApp-like) */
+/* typing dots animation */
 .typing-dots {
   display: flex;
   gap: 6px;
-  align-items: center;
-  justify-content: center;
-  height: 6px;
 }
 .typing-dots span {
-  display: inline-block;
   width: 7px;
   height: 7px;
   background: #9fb9ff;
   border-radius: 50%;
-  opacity: 0.8;
-  transform: translateY(0);
-  animation: typing-bounce 1s infinite ease-in-out;
+  animation: typing-bounce 1s infinite;
 }
-.typing-dots span:nth-child(2) { animation-delay: 0.12s; }
-.typing-dots span:nth-child(3) { animation-delay: 0.24s; }
+.typing-dots span:nth-child(2){ animation-delay:.12s;}
+.typing-dots span:nth-child(3){ animation-delay:.24s;}
+
 @keyframes typing-bounce {
-  0% { transform: translateY(0); opacity: 0.6; }
-  40% { transform: translateY(-6px); opacity: 1; }
-  100% { transform: translateY(0); opacity: 0.6; }
+  0% { transform:translateY(0); opacity:.6; }
+  40% { transform:translateY(-6px); opacity:1; }
+  100%{ transform:translateY(0); opacity:.6; }
 }
 
-/* ===========================
-   Modern Chat Input + Button
-   =========================== */
-
-/* Keyframe for glowing pulse */
-@keyframes glowPulse {
-  0% {
-    box-shadow: 0 0 6px rgba(0, 255, 196, 0.08);
-  }
-  50% {
-    box-shadow: 0 0 18px rgba(0, 255, 196, 0.35);
-  }
-  100% {
-    box-shadow: 0 0 6px rgba(0, 255, 196, 0.08);
-  }
-}
-
-/* Input Row Container */
-
-/* --- keep everything above unchanged until your old .ai-input-row section --- */
-
-/* WhatsApp / ChatGPT hybrid input row */
-.ai-input-row{
+/* ---------- BOTTOM INPUT BAR (WhatsApp Style) ---------- */
+.ai-bottom-bar {
+  height: auto;
+  min-height: 58px;
+  background: #111;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding: 8px 10px;
   display: flex;
   align-items: center;
-  background: #111;
-  border-radius: 14px;
-  padding: 6px 8px;
-  border: 1px solid rgba(255,225, 225, 0.05);
-  transition: all 0.3s ease;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  z-index: 99;
 }
 
-.ai-input-row.typing{
-  border: 1px solid rgba(0,225,196,0.12);
-  box-shadow: none;
-}
-/* Textarea — flexible width + height grow */
 .ai-input {
   flex: 1;
   min-height: 40px;
-  max-height: 180px;
+  max-height: 160px;
   border: none;
-  resize: none;
   outline: none;
-  background: transparent;
+  resize: none;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: #1b1b1d;
   color: #fff;
-  font-size: 16px;
-  line-height: 1.0;
-  overflow-y: hidden;
-  font-family: "Inter", sans-serif;
-  padding: 6px 10px;
-}
-
-.ai-input::-webkit-scrollbar {
-  display: none;
+  font-size: 15px;
 }
 
 .ai-input::placeholder {
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.4);
 }
 
-/* Glow pulse while typing */
-@keyframes inputGlow {
-  0%,100% { box-shadow: 0 0 6px rgba(0,255,196,0.1); }
-  50% { box-shadow: 0 0 16px rgba(0,255,196,0.35); }
-}
-
-.ai-input-row.typing .ai-input {
-  animation: inputGlow 2s infinite ease-in-out;
-  border-radius: 12px;
-}
-
-/* Send button – icon only */
-.send-icon-btn {
+/* attach + mic are placeholders for now */
+.attach-btn,
+.mic-btn {
+  background: none;
   border: none;
-  background: transparent;
+  color: #00ffc4;
+  font-size: 22px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px;
-  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-.send-icon-btn svg {
-  fill: #00ffc4;
-  width: 22px;
-  height: 22px;
-  transform: rotate(0deg);
+/* send */
+.send-icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
-.send-icon-btn:hover {
-  transform: scale(1.1);
-  opacity: 0.9;
-}
-
-/* Mobile adjustments */
-@media (max-width: 600px) {
-  .ai-container { max-width: 100%; border-radius: 0; }
-  .ai-input-row { padding: 8px 10px; border-radius: 18px; }
-  .ai-input { font-size: 14px; }
-  .send-icon-btn svg { width: 20px; height: 20px; }
-}
-
-/* Desktop wider stretch */
-@media (min-width: 900px) {
-  .ai-container { max-width: 680px; height: 80vh; }
-  .ai-input-row { border-radius: 22px; padding: 12px 18px; }
-}
-
-/* hide scrollbars globally */
+/* hide scrollbars */
 ::-webkit-scrollbar { width: 0; height: 0; }
 * { scrollbar-width: none; -ms-overflow-style: none; }

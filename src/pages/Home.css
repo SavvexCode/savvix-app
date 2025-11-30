@@ -89,11 +89,21 @@
 }
 
 @media (max-width: 768px) {
+  /* Make the background image fit the entire phone properly */
+  .home-container {
+    background-size: cover;       /* ensures full coverage */
+    background-position: center;  /* keeps face/center visible */
+    background-repeat: no-repeat;
+    height: 100vh;                /* full height on phones */
+    width: 100%;
+  }
+
   .nav-buttons {
     flex-direction: column;
     align-items: flex-end;
   }
 }
+
 button, a{
     text-decoration: none;
 }
