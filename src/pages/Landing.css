@@ -168,3 +168,66 @@ input::placeholder {
   50%{opacity: 0;}
   50%{color:aqua}
 }
+
+/* Container */
+.savvix-remember {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+/* Hidden input */
+.savvix-remember input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Checkbox square */
+.savvix-remember .checkmark {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #7b5cff;
+  border-radius: 6px;
+  transition: 0.25s;
+  position: relative;
+}
+
+/* ========= LIGHTNING FLASH WHEN CHECKED ========== */
+.savvix-remember input:checked + .checkmark {
+  background: #7b5cff;
+  box-shadow: 0 0 20px #a88fff;
+  animation: lightning-flash 0.25s ease-out;
+}
+
+@keyframes lightning-flash {
+  0%   { transform: scale(1); box-shadow: 0 0 5px #7b5cff; }
+  40%  { transform: scale(1.35); box-shadow: 0 0 30px #cbb8ff; }
+  100% { transform: scale(1); box-shadow: 0 0 15px #a88fff; }
+}
+
+/* ========= WORD SHAKE (ONLY WHEN CHECKED) ========== */
+.shake-text {
+  animation: text-shake 0.25s ease-out;
+}
+
+@keyframes text-shake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-3px); }
+  40%  { transform: translateX(3px); }
+  60%  { transform: translateX(-2px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+/* Text styling */
+.savvix-remember p {
+  color: #ddd;
+  font-size: 0.9rem;
+}

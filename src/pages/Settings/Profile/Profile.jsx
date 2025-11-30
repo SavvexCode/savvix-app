@@ -204,6 +204,10 @@ export default function Profile() {
   }
 
   async function handleLogout() {
+    //stop auto login
+    localStorage.removeItem("savvixRemember");
+    localStorage.setItem("savvixSignedOut", "true");
+
     await auth.signOut();
     window.location.href = "/";
   }

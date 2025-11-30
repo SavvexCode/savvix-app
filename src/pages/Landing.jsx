@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Landing.css";
 import { auth } from "../firebase";
@@ -10,37 +10,51 @@ import {
 export default function Landing() {
   const navigate = useNavigate();
 
-  // track whether user is on login or signup form
   const [isLogin, setIsLogin] = useState(true);
-
-  // form input states
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // ---- LOGIN HANDLER ----
+  // Remember Me
+  const [remember, setRemember] = useState(false);
+
+  // Auto redirect if remembered
+  useEffect(() => {
+    const saved = localStorage.getItem("savvixRemember");
+    const signedOut = localStorage.getItem("savvixSignedOut");
+
+    if (saved === "true" && signedOut !== "true"){
+      navigate("/home")
+    } 
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
+
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      console.log("✅ Login success!");
-      navigate("/home"); // redirect to home after successful login
+
+      if (remember) {
+        localStorage.setItem("savvixRemember", "true");
+      }
+      localStorage.removeItem("savvixSignedOut");
+
+      navigate("/home");
     } catch (err) {
-      console.error("❌ Login error:", err.message);
       setError("Login failed. Check your email or password.");
     } finally {
       setLoading(false);
     }
   };
 
-  // ---- REGISTER HANDLER ----
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -49,10 +63,8 @@ export default function Landing() {
     setLoading(true);
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      console.log("✅ Registration success!");
       navigate("/home");
     } catch (err) {
-      console.error("❌ Registration error:", err.message);
       setError("Registration failed. Try another email.");
     } finally {
       setLoading(false);
@@ -60,14 +72,13 @@ export default function Landing() {
   };
 
   const handleContinue = () => {
-    navigate("/home"); // guest navigation (unchanged)
+    navigate("/home");
   };
 
   return (
     <div className="landing-container">
-      {/* Glass card wrapper */}
       <div className={`glass-card ${isLogin ? "show-login" : "show-signup"}`}>
-        {/* ---------- LOGIN FORM ---------- */}
+        {/* LOGIN FORM */}
         <form className="form login-form" onSubmit={handleLogin}>
           <h3 id="logo">SAVVIX</h3>
           <h2>Welcome Back</h2>
@@ -80,6 +91,7 @@ export default function Landing() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+
           <input
             type="password"
             placeholder="Password"
@@ -94,6 +106,18 @@ export default function Landing() {
             {loading ? "Logging in..." : "Login"}
           </button>
 
+          {/* Remember Me — under login */}
+          <label
+            className="savvix-remember">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={() => setRemember(!remember)}
+            />
+            <span className="checkmark"></span>
+            <p className={remember ? "spark-text" : ""}>Remember Me</p>
+          </label>
+
           <p className="switch-text">
             Don't have an account?{" "}
             <span onClick={() => setIsLogin(false)}>Sign up</span>
@@ -104,10 +128,12 @@ export default function Landing() {
           </p>
         </form>
 
-        {/* ---------- SIGN-UP FORM ---------- */}
+        {/* SIGN UP FORM */}
         <form className="form signup-form" onSubmit={handleRegister}>
           <h2>Create Account</h2>
-          <p className="subtitle">Join the future of digital campus innovation</p>
+          <p className="subtitle">
+            Join the future of digital campus innovation
+          </p>
 
           <input
             type="email"
@@ -116,6 +142,7 @@ export default function Landing() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+
           <input
             type="password"
             placeholder="Password"
@@ -123,6 +150,7 @@ export default function Landing() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+
           <input
             type="password"
             placeholder="Confirm Password"
