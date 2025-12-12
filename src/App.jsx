@@ -1,11 +1,17 @@
+// App.jsx
 import React from "react";
-//import "./firebase.js";
 import { Routes, Route } from "react-router-dom";
+
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
+
 import CommunityLayout from "./pages/Community/CommunityLayout.jsx";
+import CommunityHome from "./pages/Community/CommunityHome.jsx";
+//import CommunityVerify from "./components/Community/CommunityVerify.jsx";
+
 import AIMode from "./pages/AIMode/AIMode.jsx";
-import Contact from "./pages/Contact/Contact.jsx"
+import Contact from "./pages/Contact/Contact.jsx";
+
 import SettingsLayout from "./pages/Settings/SettingsLayout.jsx";
 import Profile from "./pages/Settings/Profile/Profile.jsx";
 import Security from "./pages/Settings/Security.jsx";
@@ -13,24 +19,31 @@ import AiSettings from "./pages/Settings/AiSettings/AiSettings.jsx";
 import Privacy from "./pages/Settings/Privacy.jsx";
 import DeleteAccount from "./pages/Settings/DeleteAccount.jsx";
 
-
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/home" element={<Home />} />
-      <Route path="/Community/*" element={<CommunityLayout />} />
-      <Route path="/ai" element={<AIMode />} />
-      <Route path="/Contact" element={<Contact />} />
-      <Route path="/settings/*" element={<SettingsLayout />}>
-      <Route index element={<Profile />} />
-      <Route path="profile" element={<Profile />} />
-      <Route path="security" element={<Security />} />
-      <Route path="ai" element={<AiSettings />} />
-      <Route path="privacy" element={<Privacy />} />
-      <Route path="delete" element={<DeleteAccount />} />
+
+      {/* COMMUNITY ROUTES */}
+      <Route path="/community/*" element={<CommunityLayout />}>
+        <Route index element={<CommunityHome />} />
       </Route>
-      
+
+      <Route path="/ai" element={<AIMode />} />
+      <Route path="/contact" element={<Contact />} />
+
+      {/* SETTINGS */}
+      <Route path="/settings/*" element={<SettingsLayout />}>
+        <Route index element={<Profile />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="security" element={<Security />} />
+        <Route path="ai" element={<AiSettings />} />
+        <Route path="privacy" element={<Privacy />} />
+        <Route path="delete" element={<DeleteAccount />} />
+        
+      </Route>
+
     </Routes>
   );
 }

@@ -1,3 +1,4 @@
+//landing.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Landing.css";
@@ -72,6 +73,7 @@ export default function Landing() {
   };
 
   const handleContinue = () => {
+    localStorage.setItem("savvixGuest", "true");
     navigate("/home");
   };
 

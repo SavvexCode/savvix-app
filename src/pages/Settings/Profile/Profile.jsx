@@ -3,8 +3,8 @@ import React, { useEffect, useState, useRef } from "react";
 import "./Profile.css";
 import { calculateAge, compressImage } from "./profileUtils";
 import AvatarViewer from "./AvatarViewer";
-import { auth, db } from "../../../firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+
+import { auth } from "../../../firebase"; // kept for firebase logout
 import { supabase } from "../../../lib/supabaseClient";
 
 export default function Profile() {
@@ -24,200 +24,282 @@ export default function Profile() {
   });
 
   const fileRef = useRef(null);
-  const [user, setUser] = useState(null);
+  const [sbUser, setSbUser] = useState(null);
+
+  const BUCKET = "avatars";
+
+  // Load current supabase user & subscribe to auth changes
   useEffect(() => {
-    const unsub = auth.onAuthStateChanged((u) => setUser(u));
-      return() => unsub();
-  },[])
+    let mounted = true;
 
-  const SUPABASE_BUCKET = "avatars"; // bucket is PUBLIC
-
-  useEffect(() => {
-    async function load() {
-      if (!user) return;
-      const uref = doc(db, "users", user.uid);
-      const snap = await getDoc(uref);
-
-      if (snap.exists()) {
-        const data = snap.data();
-        setForm((f) => ({
-          ...f,
-          displayName: data.displayName || user.displayName || "",
-          username: data.username || "",
-          email: user.email || "",
-          dob: data.dob || "",
-          gender: data.gender || "",
-          country: data.country || "",
-          city: data.city || "",
-          bio: data.bio || "",
-        }));
-        if (data.photoURL) setAvatarURL(data.photoURL);
-      } else {
-        setForm((f) => ({
-          ...f,
-          displayName: user.displayName || "",
-          email: user.email || "",
-        }));
-        if (user.photoURL) setAvatarURL(user.photoURL);
+    async function init() {
+      try {
+        const { data } = await supabase.auth.getUser();
+        const user = data?.user || null;
+        if (!mounted) return;
+        setSbUser(user);
+        if (user) {
+          await ensureProfileRow(user);
+          await loadProfile(user);
+        }
+      } catch (err) {
+        console.error("Failed to get supabase user:", err);
       }
     }
-    load();
-  }, [user]);
 
-  function handleChange(e) {
-    const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
+    init();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user || null;
+      setSbUser(user);
+      if (user) {
+        ensureProfileRow(user).then(() => loadProfile(user));
+      }
+    });
+
+    return () => {
+      mounted = false;
+      if (listener?.subscription) listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Ensure profile row exists for the logged-in user
+  async function ensureProfileRow(user) {
+    if (!user) return;
+
+    try{
+      //check if row already exists
+      const { data, error } = await supabase
+      .from("profiles")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+      if (error) {
+        console.warn("ensureProfileRow select error:", error.message);
+        return;
+      }
+      //if norow create minimal row once
+      if (!data) (
+        await supabase.from("profiles").insert({
+          user_id: user.id,
+          email: user.email,
+        })
+      )
+    } catch (err) {
+      console.error("ensureProfileRow fatal:", err);
+    }
   }
 
-  // --------------------------------------------------
-  // UPLOAD PROFILE PICTURE (NO RLS, PUBLIC BUCKET)
-  // --------------------------------------------------
-  async function handleUpload(file) {
-    if (!user) {
-      alert("Not signed in.");
-      return;
+  // Load profile for the given supabase user
+  async function loadProfile(user) {
+    if (!user) return;
+    try {
+      // use maybeSingle so that if no row exists we get null instead of an error
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.warn("loadProfile error:", error.message);
+        return;
+      }
+
+      if (!data) {
+        // no profile row (maybe not created) — ensureProfileRow already tried but bail gracefully
+        setForm(prev => ({ ...prev, email: user.email || prev.email }));
+        setAvatarURL(null);
+        return;
+      }
+
+      setForm({
+        displayName: data.display_name || "",
+        username: data.username || "",
+        email: data.email || user.email || "",
+        dob: data.dob || "",
+        gender: data.gender || "",
+        country: data.country || "",
+        city: data.city || "",
+        bio: data.bio || "",
+      });
+
+      if (data.avatar_url) setAvatarURL(data.avatar_url);
+      else setAvatarURL(null);
+    } catch (err) {
+      console.error("Failed to load profile:", err);
     }
+  }
 
+  // Helper: handle input changes
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+  }
+
+  // Avatar upload handler
+  async function handleUpload(file) {
+    if (!sbUser) return alert("Not logged in (Supabase).");
     setLoading(true);
-
     try {
       const compressed = await compressImage(file, 1200, 0.8);
+      const ready = compressed instanceof File ? compressed : new File([compressed], "avatar.jpg", { type: "image/jpeg" });
+      const filename = `${sbUser.id}-${Date.now()}.jpg`;
 
-      const uploadFile = compressed instanceof File
-        ? compressed
-        : new File([compressed], "avatar.jpg", { type: "image/jpeg" });
+      const { error: uploadErr } = await supabase.storage
+        .from(BUCKET)
+        .upload(filename, ready, { cacheControl: "3600", upsert: true });
 
-      const fileName = `${user.uid}-${Date.now()}.jpg`;
+      if (uploadErr) throw uploadErr;
 
-      // upload simple (no folders)
-      const { error } = await supabase.storage
-        .from(SUPABASE_BUCKET)
-        .upload(fileName, uploadFile, { upsert: true });
+      const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(filename);
+      const publicUrl = urlData?.publicUrl || null;
+      if (!publicUrl) throw new Error("Failed to get public URL");
 
-      if (error) throw error;
+      setAvatarURL(publicUrl);
 
-      const { data: urlData } = supabase.storage
-        .from(SUPABASE_BUCKET)
-        .getPublicUrl(fileName);
+      // update profile row (by user_id)
+      const payload = { avatar_url: publicUrl, updated_at: new Date().toISOString() };
+      const { error } = await supabase.from("profiles").update(payload).eq("user_id", sbUser.id);
 
-      const url = urlData.publicUrl;
+      if (error) {
+        console.warn("Avatar update error:", error.message);
+        // don't throw to user; it's non-critical if DB update fails but we log it
+      }
 
-      await setDoc(
-        doc(db, "users", user.uid),
-        { photoURL: url },
-        { merge: true }
-      );
-
-      setAvatarURL(url);
-      alert("Profile picture uploaded!");
+      alert("Profile picture updated!");
     } catch (err) {
-      console.error(err);
-      alert("Upload failed: " + err.message);
+      console.error("handleUpload error:", err);
+      alert("Upload failed: " + (err.message || err));
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
   function onFileSelect(e) {
-    const f = e.target.files[0];
+    const f = e.target.files?.[0];
     if (!f) return;
     handleUpload(f);
   }
 
-  // --------------------------------------------------
-  // REMOVE PROFILE PHOTO
-  // --------------------------------------------------
+  // Remove avatar
   async function handleRemovePhoto() {
-    if (!user) return;
+    if (!sbUser) return;
     if (!confirm("Remove profile photo?")) return;
-
     setLoading(true);
-
     try {
-      // Delete NOTHING from supabase — optional
-      await setDoc(
-        doc(db, "users", user.uid),
-        { photoURL: null },
-        { merge: true }
-      );
+      const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("user_id", sbUser.id);
+      if (error) throw error;
       setAvatarURL(null);
       alert("Photo removed");
     } catch (err) {
+      console.error("remove photo error:", err);
       alert("Failed to remove photo");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
+  // Save profile (update by user_id). Uses update first; if that fails, try upsert minimal.
   async function handleSave() {
-    if (!user) return;
+    if (!sbUser) return alert("Not logged in (Supabase).");
     setLoading(true);
-
     try {
       const payload = {
-        displayName: form.displayName,
-        username: form.username,
-        dob: form.dob,
-        gender: form.gender,
-        country: form.country,
-        city: form.city,
-        bio: form.bio,
+        display_name: form.displayName || null,
+        username: form.username || null,
+        dob: form.dob || null,
+        gender: form.gender || null,
+        country: form.country || null,
+        city: form.city || null,
+        bio: form.bio || null,
+        updated_at: new Date().toISOString(),
       };
 
-      await setDoc(doc(db, "users", user.uid), payload, { merge: true });
+      const { error } = await supabase.from("profiles").update(payload).eq("user_id", sbUser.id);
 
-      if (user.updateProfile) {
-        try {
-          await user.updateProfile({
-            displayName: form.displayName,
-            photoURL: avatarURL,
-          });
-        } catch {}
+      if (error) {
+        console.warn("profile update error:", error.message);
+        // fallback: try upsert minimal so the values persist if DB was missing row
+        const upsertPayload = { user_id: sbUser.id, ...payload, email: form.email || sbUser.email || null };
+        const { error: e } = await supabase.from("profiles").upsert(upsertPayload, { returning: "minimal" });
+        if (e) throw e;
       }
 
-      alert("Profile saved");
+      alert("Profile saved!");
     } catch (err) {
-      alert("Save failed.");
+      console.error("save profile error:", err);
+      alert("Save failed: " + (err.message || err));
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
-  function handleReset() {
-    if (!user) return;
-    (async () => {
-      const snap = await getDoc(doc(db, "users", user.uid));
-      if (snap.exists()) {
-        const data = snap.data();
-        setForm((f) => ({
-          ...f,
-          displayName: data.displayName || user.displayName || "",
-          username: data.username || "",
-          dob: data.dob || "",
-          gender: data.gender || "",
-          country: data.country || "",
-          city: data.city || "",
-          bio: data.bio || "",
-        }));
+  // Reset form from DB
+  async function handleReset() {
+    if (!sbUser) return;
+    try {
+      const { data, error } = await supabase.from("profiles").select("*").eq("user_id", sbUser.id).maybeSingle();
+      if (error) {
+        console.warn("reset load error:", error.message);
+        return;
       }
-    })();
+      if (!data) {
+        // no row — reset to defaults with email from auth
+        setForm(prev => ({ ...prev, displayName: "", username: "", email: sbUser.email || "", dob: "", gender: "", country: "", city: "", bio: "" }));
+        setAvatarURL(null);
+        return;
+      }
+
+      setForm({
+        displayName: data.display_name || "",
+        username: data.username || "",
+        email: data.email || sbUser.email || "",
+        dob: data.dob || "",
+        gender: data.gender || "",
+        country: data.country || "",
+        city: data.city || "",
+        bio: data.bio || "",
+      });
+
+      if (data.avatar_url) setAvatarURL(data.avatar_url);
+    } catch (err) {
+      console.error("reset error:", err);
+    }
   }
 
+  // Logout (clear both sessions + storages + redirect safely)
   async function handleLogout() {
-    //stop auto login
-    localStorage.removeItem("savvixRemember");
-    localStorage.setItem("savvixSignedOut", "true");
+    try{
+      //destroy session on supabase + clear memory
+      await supabase.auth.signOut({ scope: "global" });
 
-    await auth.signOut();
-    window.location.href = "/";
-  }
+      //force in memory reset
+      supabase.auth.onAuthStateChange(() => {});
+      //remove all keys from storage
+  Object.keys(localStorage).forEach((key) => {
+    if (key.startsWith("sb-")) {
+      localStorage.removeItem(key);
+    }
+  });
+  localStorage.clear();
+  sessionStorage.clear();
+  //clear indexDB as well
+  const dbs = await indexedDB.databases();
+  dbs.forEach(db => indexedDB.deleteDatabase(db.name));
+  //hard reload
+  window.location.replace("/");
+    } catch (err) {
+      console.error("logout error:", err);
+    }
+  };
 
   const age = calculateAge(form.dob);
 
   return (
     <div className="profile-page">
       <div className="profile-card">
-
         {/* LEFT SIDE */}
         <div className="profile-left">
           <div className="avatar-hex" onClick={() => setShowViewer(true)}>
@@ -239,29 +321,15 @@ export default function Profile() {
             {!avatarURL ? (
               <label className="btn primary" style={{ cursor: "pointer" }}>
                 Upload Profile Picture
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={onFileSelect}
-                />
+                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} />
               </label>
             ) : (
               <>
                 <label className="btn ghost" style={{ cursor: "pointer" }}>
                   Change Photo
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    onChange={onFileSelect}
-                  />
+                  <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} />
                 </label>
-                <button className="btn" onClick={handleRemovePhoto}>
-                  Remove Photo
-                </button>
+                <button className="btn" onClick={handleRemovePhoto}>Remove Photo</button>
               </>
             )}
           </div>
@@ -303,7 +371,7 @@ export default function Profile() {
             <div className="field" style={{ flex: 1, marginTop: "1rem" }}>
               <label>Gender</label>
               <select name="gender" value={form.gender} onChange={handleChange}>
-                <option value="na">Prefer not to say</option>
+                <option value="">Prefer not to say</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
               </select>
