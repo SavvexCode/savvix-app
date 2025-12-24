@@ -35,7 +35,7 @@ export default function CommunityLayout() {
 
         {/* Chat */}
         <button
-          onClick={() => navigate("/community/chat")}
+          onClick={() => navigate("community/chat")}
           className={isActive("/community/chat") ? "active" : ""}
         >
           <svg viewBox="0 0 24 24" strokeWidth="1.7" stroke="currentColor" fill="none">
@@ -75,6 +75,7 @@ export default function CommunityLayout() {
 
       {/* 🔥 MOBILE BOTTOM NAVIGATION */}
       <nav className="mobile-nav">
+        <button id="q" onClick={() => navigate("/home")}> &larr; </button>
         <button
           className={`nav-item ${isActive("/community") ? "active" : ""}`}
           onClick={() => navigate("/community")}

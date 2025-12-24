@@ -141,3 +141,10 @@
     display: none;
   }
 }
+#q{
+  background: transparent;
+  border: none;
+  font-size: 15px;
+  color: #707070;
+  margin-left: 0;
+}

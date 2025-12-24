@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wgt400;600;800&display=swap'); 
 /* 🌀 Animated Background */
 @keyframes gradientMove {
   0% {
@@ -22,7 +23,7 @@
   transition: transform 0.5s ease, opacity 0.5s ease;
 
   /* Animated background with neon gradient */
-  background: linear-gradient(120deg, #020617, #0b243b, #001e2f, #01161e);
+  background: linear-gradient(120deg, #010207, #020305, #030507, #000102);
   background-size: 300% 300%;
   animation: gradientMove 10s ease infinite;
 }
@@ -34,14 +35,14 @@
 
 /* 💠 Glass Card Core */
 .glass-card {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 22px;
   padding: 40px;
   width: 400px;
   backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: 0 0 25px rgba(0, 255, 255, 0.25);
-  color: #e0faff;
+  box-shadow: 0 0 25px rgba(17, 20, 20, 0.25);
+  color: #0c0f0f;
   text-align: center;
   transition: all 0.5s ease;
 }
@@ -106,31 +107,32 @@
   margin-top: 20px;
   padding: 10px 25px;
   background: transparent;
-  border: 1px solid #00faff;
   color: #00faff;
-  border-radius: 10px;
   cursor: pointer;
   transition: 0.3s ease;
   font-weight: 600;
-  box-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+  border: none;
+  
 }
 
 .neon-btn:hover {
-  background: rgba(0, 255, 255, 0.15);
-  box-shadow: 0 0 25px #00faff;
-  transform: scale(1.05);
+  background: transparent;
+  transform: scale(1.1);
 }
 
 .back-btn {
   margin-top: 25px;
-  border-color: #ff5ce0;
-  color: #ff5ce0;
-  box-shadow: 0 0 12px rgba(255, 92, 224, 0.4);
+  border-color: none;
+  color: #00faff;
+  font-size: 30px;
+
 }
 
 .back-btn:hover {
-  background: rgba(255, 92, 224, 0.15);
-  box-shadow: 0 0 25px rgba(255, 92, 224, 0.6);
+  background: transparent;
+  transform: scale(1.1);
+
+  
 }
 
 /* 🧭 Floating Back to Home Button */
@@ -140,21 +142,19 @@
   left: 25px;
   padding: 8px 16px;
   color: #00faff;
-  border: 1px solid #00faff;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  background: transparent;
   text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9rem;
-  backdrop-filter: blur(10px);
+  font-weight: bold;
+  font-size: 32px;
   transition: 0.3s ease;
-  box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
   cursor: pointer;
 }
 
 .back-home-btn:hover {
-  background: rgba(0, 255, 255, 0.1);
-  box-shadow: 0 0 25px rgba(0, 255, 255, 0.5);
+  transform: scale( 400px);
+  color: rgb(13, 42, 44);
+  
 }
 
 /* 📜 Sliding Extra Info Panel */
@@ -164,7 +164,7 @@
   right: -100%;
   width: 100%;
   height: 100%;
-  background: rgba(10, 20, 35, 0.96);
+  background:black;
   color: #00faff;
   display: flex;
   flex-direction: column;
@@ -214,4 +214,9 @@
   .extra-panel {
     padding: 30px 15px;
   }
+}
+
+#h10{
+  font-family: 'space Grotesk', sans-serif;
+  color: #00f5ff;
 }

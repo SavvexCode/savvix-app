@@ -18,6 +18,9 @@ import Security from "./pages/Settings/Security.jsx";
 import AiSettings from "./pages/Settings/AiSettings/AiSettings.jsx";
 import Privacy from "./pages/Settings/Privacy.jsx";
 import DeleteAccount from "./pages/Settings/DeleteAccount.jsx";
+import Chat from "./pages/Community/chat/Chat.jsx";
+
+
 
 export default function App() {
   return (
@@ -28,6 +31,7 @@ export default function App() {
       {/* COMMUNITY ROUTES */}
       <Route path="/community/*" element={<CommunityLayout />}>
         <Route index element={<CommunityHome />} />
+        <Route path="chat" element={<Chat />} />
       </Route>
 
       <Route path="/ai" element={<AIMode />} />

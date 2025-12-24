@@ -47,13 +47,12 @@ export default function Contact() {
   return (
     <div className={`contact-container ${slideOut ? "slide-out" : ""}`}>
       {/* 🔙 Floating Back Button */}
-      <button onClick={handleBack} className="back-home-btn">
-        Home
+      <button onClick={handleBack} className="back-home-btn"> &larr;
       </button>
 
       {/* 💎 Main Glass Card */}
       <div className={`glass-card ${showExtra ? "fade-out" : "fade-in"}`}>
-        <h2>Contact Savvix AI</h2>
+        <h2 id="h10">Contact Savvix AI</h2>
         <p className="subtitle">
           Got a message, idea, or feedback? Drop it below and we’ll get back to you soon!
         </p>
@@ -101,7 +100,7 @@ export default function Contact() {
             onClick={() => setShowExtra(false)}
             className="neon-btn back-btn"
           >
-            Back
+            &larr;
           </button>
         </div>
       )}
