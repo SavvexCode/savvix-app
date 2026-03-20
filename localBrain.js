@@ -69,6 +69,11 @@ const phraseHandlers = [
       "Tuntufye means praise.it also means 'we will see' in chewa phare."
   },
   {
+    phrases:["who is austin","Austin"],
+    reply:
+      "Austin ndi kape wina wake...crus wake ndi desiree."
+  },
+  {
     phrases:["who is lil 003","lil 003"],
     reply:
       "lil 003 is an artist and song writer based in Mangochi,Malawi.With songs 'ooh Yeah' featuring goruto uchiha."
