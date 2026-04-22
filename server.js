@@ -7,6 +7,7 @@
 // - Minimal rate-limiting and debounced saves to reduce disk churn / data
 
 import express from "express";
+import cors from "cors";
 import bodyParser from "body-parser";
 import fetch from "node-fetch";
 import dotenv from "dotenv";
@@ -369,6 +370,28 @@ if (fs.existsSync(distPath)) {
     res.sendFile(path.join(distPath, "index.html"));
   });
 }
+app.post("/api/gemini",async(req,res)=>{
+  try{
+    const{prompt}=req.body;
+
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key="+process.env.GEMINI_API_KEY,
+      {
+        method:"post",
+        headers:{
+          "content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          contents:[{parts:[{text:prompt }]}]
+        })
+      }
+    );
+    const data=await response.json();
+    res.json(data);
+  } catch(err){
+    res.status(500).json({error:"Gemini failed"});
+  }
+  }
+);
 
 // -------------------- Start server --------------------
 app.listen(PORT, () => {

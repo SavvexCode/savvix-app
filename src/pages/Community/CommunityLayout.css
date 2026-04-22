@@ -148,3 +148,12 @@
   color: #707070;
   margin-left: 0;
 }
+.community-wrapper{
+  display: flex;
+  flex-direction: column;
+  height:100vh;
+}
+.community-content{
+  flex: 1;
+  overflow: auto;
+}

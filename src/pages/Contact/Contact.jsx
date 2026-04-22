@@ -87,13 +87,13 @@ export default function Contact() {
             Savvix AI is a futuristic assistant platform built to merge technology and creativity.
             Our mission is to make intelligent systems accessible, sleek, and human-friendly.
             <br /><br />
-            <strong>💎 Contact:</strong> cozmicksavvy@gmail.com
+            <strong>💎 Contact:</strong> cozmicksavvy@gmail.com/bsavestar@gmail.com/wasambo@gmail.com
             <br />
             <strong>🌍 Vision:</strong> To empower the world through tech and AI innovation.
           </p>
           <br></br>
           <h3>who will find savvix helpful?</h3>
-          <p><i>-whelther you are a student,a tech euthiast or a just have sense of intrest in any field savvix has got you covered.we also free ai features from ai turtors to youtube video recomendations. </i></p>
+          <p><i>-whelther you are a student,a tech euthiast or a just have sense of intrest in any field savvix has got you covered.we also offer free ai features from ai turtors to youtube video recomendations. </i></p>
           <p id="t"><i id="t">-You are a finale with your projects rotting,all hope lost?
             dont stress much savvix got it under control,make your time matter and join savvix communities upload your projects meet investors and team mates,lets code together and earn you are never too little to dream big. </i></p>
           <button

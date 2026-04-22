@@ -1,475 +1,208 @@
-/* CommunityHome.css
-   Premium dark Reddit-like cards + animated reaction pills
-   Matches JSX in CommunityHome.jsx (no class name changes).
-*/
-
-/* -------------------------
-   ROOT
---------------------------*/
-.community-home.page-shell {
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(180deg, #070707 0%, #0b0b0b 100%);
-  color: #e6e6e6;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ROOT */
+.community {
+  background: #0e0f11;
+  min-height: 100vh;
+  color: #e4e6eb;
 }
 
-/* -------------------------
-   FLOATING CREATE BUTTON
---------------------------*/
-.add-post-button {
-  position: fixed;
-  right: 20px;
-  bottom: 96px;
-  background: linear-gradient(135deg, #07d3a1 0%, #04b88f 100%);
-  color: #041017;
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 12px 38px rgba(4, 184, 143, 0.12), 0 6px 18px rgba(0,0,0,0.6);
-  border: none;
-  cursor: pointer;
-  transition: transform .12s ease, box-shadow .12s ease, opacity .12s;
-  z-index: 220;
-}
-.add-post-button:hover { transform: translateY(-5px); box-shadow: 0 20px 50px rgba(4,184,143,0.14); }
-.add-post-button:active { transform: translateY(-2px); }
-.add-post-button svg { stroke: currentColor; fill: none; }
-
-/* -------------------------
-   SCROLL AREA
---------------------------*/
-.posts-scroll {
-  padding: 22px 16px 160px; /* leave space for nav & floating button */
-  overflow-y: auto;
-  height: 100%;
+/* FEED CENTERED + DESKTOP SCALE */
+.feed {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 120px;
 }
 
-/* nice slim scrollbar */
-.posts-scroll::-webkit-scrollbar { width: 8px; }
-.posts-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.04); border-radius: 8px; }
-
-/* -------------------------
-   NO POSTS
---------------------------*/
-.no-posts {
-  text-align: center;
-  color: #868686;
-  padding: 48px 0;
-  font-size: 15px;
-}
-
-/* -------------------------
-   POST CARD
---------------------------*/
-.post-card {
-  background: linear-gradient(180deg, rgba(18,18,18,0.96), rgba(14,14,14,0.96));
-  border: 1px solid rgba(255,255,255,0.03);
+/* POST */
+.post {
+  background: #181a1f;
+  border: 1px solid #2a2d34;
   border-radius: 14px;
   padding: 16px;
   margin-bottom: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.55);
-  transition: transform .12s ease, box-shadow .12s ease;
-  display: block;
-  width: 100%;
+  transition: 0.2s;
 }
-.post-card:hover { transform: translateY(-4px); box-shadow: 0 18px 42px rgba(0,0,0,0.6); }
 
-/* header row (avatar + meta) */
-.post-row.header-row {
+.post:hover {
+  border-color: #3a3f47;
+  transform: translateY(-2px);
+}
+
+/* HEADER */
+.post-header {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  margin-bottom: 10px;
 }
 
-/* avatar (square with rounded corners) */
-.hex-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 11px;
-  background-color: #151515;
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   background-size: cover;
   background-position: center;
-  flex: 0 0 48px;
-  box-shadow: inset 0 -3px 8px rgba(0,0,0,0.6);
-  border: 1px solid rgba(255,255,255,0.03);
 }
 
-/* meta */
-.post-meta { display:flex; flex-direction: column; gap:3px; }
-.post-user { font-weight:700; color:#fff; font-size:15px; letter-spacing:0.2px; }
-.post-time { font-size:12px; color:#95a0a6; }
-
-/* -------------------------
-   POST BODY (text + media)
---------------------------*/
-.post-text {
-  padding: 8px 0 12px;
-  color: #dcdcdc;
-  line-height: 1.45;
-  font-size: 15px;
-  white-space: pre-wrap;
-  word-break: break-word;
+.user {
+  font-weight: 600;
 }
 
-/* media container - keeps media contained and not fullscreen */
-.post-media {
-  margin-top: 8px;
+.time {
+  font-size: 12px;
+  color: #8b8d91;
+}
+
+/* TEXT */
+.text {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* MEDIA */
+.media img,
+.media video {
+  width: 100%;
+  margin-top: 10px;
   border-radius: 12px;
-  overflow: hidden;
-  display:block;
-  background: #0a0a0a;
+  cursor: pointer;
 }
 
-/* images: responsive, cover, limited height */
-.post-media img {
-  width:100%;
-  display:block;
-  border-radius:10px;
-  object-fit:cover;
-  max-height: 520px;
+/* ACTIONS */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
 }
 
-/* video wrapper: responsive aspect ratio */
-.video-wrap {
-  width:100%;
-  border-radius:10px;
-  overflow:hidden;
-  background:#000;
-  display:block;
-}
-.video-wrap video {
-  width:100%;
-  height:auto;
-  display:block;
-  object-fit:cover;
-  max-height: 520px;
-}
-
-/* audio wrapper - native controls visually contained */
-.audio-wrap {
-  width:100%;
-  background: rgba(255,255,255,0.02);
-  border-radius:10px;
-  padding: 10px;
-  display:flex;
-  align-items:center;
-}
-.audio-wrap audio { width:100%; }
-
-/* preview box inside modal (image/gif/video preview) */
-.preview-box {
-  border-radius: 10px;
-  overflow: hidden;
-  margin-top: 12px;
-  background: linear-gradient(180deg, rgba(10,10,10,0.7), rgba(6,6,6,0.7));
-  border: 1px solid rgba(255,255,255,0.02);
-  padding: 8px;
-}
-.preview-box img, .preview-box video { width:100%; height:auto; display:block; border-radius:8px; }
-
-/* -------------------------
-   ACTIONS (pills)
---------------------------*/
-.post-row.actions-row {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin-top:14px;
-}
-
-/* left / right groups */
-.actions-left { display:flex; gap:10px; align-items:center; }
-.actions-right { display:flex; gap:8px; align-items:center; }
-
-/* pill base */
-.action-pill {
+/* VOTE BUTTONS */
+.vote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
   border: none;
-  background: linear-gradient(180deg, rgba(255,255,255,0.018), rgba(255,255,255,0.01));
-  color: #bdbdbd;
-  padding: 8px 12px;
-  border-radius: 999px;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  cursor:pointer;
-  transition: transform .09s ease, background .12s ease, color .12s ease, box-shadow .12s ease;
-  min-width:52px;
-  justify-content:center;
-  font-weight:600;
-  font-size:13px;
-}
-.action-pill svg { stroke: currentColor; width:18px; height:18px; display:block; }
-.action-pill .count { color: inherit; font-weight:700; font-size:13px; }
-
-/* simple hover */
-.action-pill:hover { transform: translateY(-3px); background: rgba(255,255,255,0.035); color: #fff; }
-
-/* theme variations (stroke color when active) */
-.action-pill.fire { color: #ff8b39; }
-.action-pill.cold { color: #6fb3ff; }
-.action-pill.share { color: #9ae6c7; }
-
-/* ACTIVE state: stronger background & glow */
-.action-pill.active {
-  background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
-  box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 18px rgba(255,255,255,0.02);
+  cursor: pointer;
+  background: #23252b;
+  transition: 0.2s;
 }
 
-/* counts spacing */
-.action-pill .count { margin-left: 6px; }
-
-/* -------------------------
-   ANIMATIONS (flame + ice + long-press)
---------------------------*/
-
-/* flame flicker (when active) */
-@keyframes flame-flicker {
-  0% { transform: translateY(0) scale(1); opacity: 1; filter: drop-shadow(0 0 0 rgba(255,140,60,0)); }
-  30% { transform: translateY(-2px) scale(1.02); opacity: 0.95; filter: drop-shadow(0 6px 18px rgba(255,140,60,0.06)); }
-  60% { transform: translateY(0) scale(0.99); opacity: 1; filter: drop-shadow(0 10px 26px rgba(255,140,60,0.08)); }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+.vote span {
+  font-size: 13px;
 }
 
-/* ice shimmer */
-@keyframes ice-shimmer {
-  0% { transform: translateY(0) rotate(0); opacity: 0.95; filter: drop-shadow(0 0 0 rgba(120,190,255,0)); }
-  50% { transform: translateY(-1px) rotate(-2deg); opacity: 1; filter: drop-shadow(0 10px 28px rgba(110,179,255,0.07)); }
-  100% { transform: translateY(0) rotate(0); opacity: 0.95; }
+/* FIRE */
+.vote.fire.active {
+  background: rgba(255,69,0,0.2);
+  color: #ff4500;
+  box-shadow: 0 0 10px rgba(255,69,0,0.4);
 }
 
-/* long-press ripple */
-@keyframes ripple {
-  0% { transform: scale(0.7); opacity: 0.8; }
-  100% { transform: scale(2.4); opacity: 0; }
+/* ICE */
+.vote.ice.active {
+  background: rgba(79,140,255,0.2);
+  color: #4f8cff;
+  box-shadow: 0 0 10px rgba(79,140,255,0.4);
 }
 
-/* when a post has longPressed set, we animate its pill (add class 'long' on post element) */
-.post-card.long-fire .action-pill.fire svg,
-.action-pill.fire.active svg { animation: flame-flicker 900ms infinite ease-in-out; filter: drop-shadow(0 6px 24px rgba(255,140,60,0.12)); }
-.post-card.long-cold .action-pill.cold svg,
-.action-pill.cold.active svg { animation: ice-shimmer 900ms infinite ease-in-out; filter: drop-shadow(0 6px 24px rgba(110,179,255,0.09)); }
-
-/* tactile ripple on press - pseudo element on pills */
-.action-pill { position: relative; overflow: visible; }
-.action-pill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  pointer-events: none;
-  transition: opacity .16s ease, transform .24s ease;
-  opacity: 0;
-  transform: scale(0.9);
-}
-.action-pill:active::after {
-  opacity: 0.14;
-  background: currentColor;
-  transform: scale(1.06);
+/* ICON BUTTONS */
+.icon {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
 }
 
-/* -------------------------
-   ACTIVE / STATE VISUALS
---------------------------*/
-/* when pill has active class show filled color on svg paths */
-.action-pill.active svg path,
-.action-pill.active svg circle { fill: currentColor; stroke: currentColor; opacity: 0.98; }
+.icon:hover {
+  color: white;
+}
 
-/* make counts bolder when active */
-.action-pill.active .count { color: #fff; }
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: #ff4500;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  z-index: 9999;
+}
 
-/* -------------------------
-   MODAL & FORM
---------------------------*/
-.modal-overlay {
+/* MODAL */
+.modal {
   position: fixed;
   inset: 0;
-  background: rgba(6,6,6,0.66);
+  background: rgba(0,0,0,0.6);
   display: flex;
-  align-items: center;
   justify-content: center;
-  z-index: 240;
-  padding: 20px;
+  align-items: center;
 }
-.modal-card {
+
+/* GLASS EFFECT */
+.glass {
+  backdrop-filter: blur(20px);
+  background: rgba(24,26,31,0.75);
+}
+
+/* MODAL BOX */
+.modal-box {
   width: 100%;
-  max-width: 820px;
-  border-radius: 14px;
-  background: linear-gradient(180deg,#0f0f0f,#0b0b0b);
-  border: 1px solid rgba(255,255,255,0.03);
+  max-width: 600px;
   padding: 16px;
-  box-shadow: 0 20px 70px rgba(0,0,0,0.75);
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
 }
-.modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:12px; }
-.modal-title { font-weight:800; color:#fff; font-size:18px; }
-.modal-close { background:none; border:none; color:#bdbdbd; font-size:18px; cursor:pointer; }
 
-/* textarea */
-.post-textarea {
-  background: rgba(255,255,255,0.02);
-  border: 1px solid rgba(255,255,255,0.03);
-  color: #e6e6e6;
-  padding: 12px;
+/* TEXTAREA */
+textarea {
+  width: 100%;
+  background: #0e0f11;
+  border: 1px solid #2a2d34;
+  border-radius: 8px;
+  padding: 10px;
+  color: white;
+}
+
+/* PREVIEW */
+.preview img,
+.preview video {
+  width: 100%;
+  margin-top: 10px;
   border-radius: 10px;
-  width:100%;
-  resize: vertical;
-  min-height:100px;
-  outline: none;
-  font-size:15px;
 }
 
-/* media actions */
-.media-actions { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
-.media-btn {
-  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-  border: none;
-  color: #d0d0d0;
-  padding:8px 12px;
-  border-radius:10px;
-  cursor:pointer;
-  transition: transform .08s ease, background .12s;
-}
-.media-btn:hover { transform: translateY(-3px); background: rgba(255,255,255,0.035); }
-
-/* remove */
-.media-btn.remove { background: rgba(255,70,70,0.06); color: #ff9b9b; }
-
-/* modal footer */
-.modal-footer { margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.modal-actions { display:flex; gap:8px; }
-.btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.04); color:#d0d0d0; padding:8px 12px; border-radius:10px; cursor:pointer; }
-.btn.primary { background: linear-gradient(135deg,#07d3a1,#04b88f); color: #041017; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:800; }
-
-/* progress */
-.progress-wrap { width:180px; height:7px; background: rgba(255,255,255,0.03); border-radius:9px; overflow:hidden; }
-.progress-bar { height:100%; background: linear-gradient(90deg,#07d3a1,#23e0b3); width:0%; transition: width .24s ease; }
-
-/* form error */
-.form-error { color:#ff8a8a; margin-top:10px; font-size:13px; }
-
-/* -------------------------
-   RESPONSIVE LAYOUT
---------------------------*/
-@media (max-width: 720px) {
-  .add-post-button { right: 14px; bottom: 84px; width:48px; height:48px; }
-  .hex-avatar { width:44px; height:44px; border-radius:10px; }
-  .posts-scroll { padding: 18px 12px 120px; }
-  .post-media img, .video-wrap video { max-height: 420px; }
-  .modal-card { padding:12px; border-radius:12px; }
-  .post-card { padding:12px; border-radius:12px; }
-  .action-pill { min-width:46px; padding:7px 10px; }
-}
-
-@media (min-width: 901px) {
-  /* center column like Reddit on desktop */
-  .posts-scroll { padding: 36px 24px 220px; max-width: 980px; margin: 0 auto; }
-  .post-card { border-radius:16px; padding:18px; }
-  .add-post-button { right: 40px; bottom: 120px; width:64px; height:64px; }
-}
-
-/* -------------------------
-   ACCESSIBILITY
---------------------------*/
-.action-pill:focus, .media-btn:focus, .btn.primary:focus, .add-post-button:focus {
-  outline: 3px solid rgba(7,211,161,0.12);
-  outline-offset: 3px;
-  border-radius: 999px;
-}
-
-/* -------------------------
-   UTILITY
---------------------------*/
-.hidden { display: none !important; }
-
-
-/* -------------------------
-   REDDIT-STYLE VOTE BUTTONS
--------------------------- */
-
-.vote-btn {
-  background: #2a2a2a;
-  width: 34px;
-  height: 34px;
-  border: none;
-  padding: 0;
-  border-radius: 50%;
+/* MODAL ACTIONS */
+.modal-actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: 0.18s ease;
+  justify-content: space-between;
+  margin-top: 12px;
 }
 
-.vote-btn svg {
-  pointer-events: none;
-  stroke: #555; /* default neutral */
-}
-
-.vote-btn:hover {
-  background: #2a2a2a;
-}
-
-/* Active color (Reddit orange + blue) */
-.vote-btn.up.active svg {
-  stroke: #ff4500; /* Reddit orange */
-}
-
-.vote-btn.down.active svg {
-  stroke: #7193ff; /* Reddit blue */
-}
-
-/* Fire / Cold long-press glow (optional) */
-.long-fire {
-  animation: longFirePulse 1s infinite;
-}
-
-.long-cold {
-  animation: longColdPulse 1s infinite;
-}
-
-@keyframes longFirePulse {
-  0% { box-shadow: 0 0 0px rgba(255, 69, 0, 0.4); }
-  50% { box-shadow: 0 0 12px rgba(255, 69, 0, 0.7); }
-  100% { box-shadow: 0 0 0px rgba(255, 69, 0, 0.4); }
-}
-
-@keyframes longColdPulse {
-  0% { box-shadow: 0 0 0px rgba(113, 147, 255, 0.4); }
-  50% { box-shadow: 0 0 12px rgba(113, 147, 255, 0.7); }
-  100% { box-shadow: 0 0 0px rgba(113, 147, 255, 0.4); }
-}
-
-/* -------------------------
-   FACEBOOK-STYLE SHARE BUTTON
--------------------------- */
-
-.share-btn {
-  background: transparent;
+.primary {
+  background: #ff4500;
   border: none;
-  padding: 8px 10px;
-  border-radius: 6px;
-  color: rgb(156, 20, 20);
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: white;
+}
+
+/* IMAGE VIEWER */
+.viewer {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
   display: flex;
-  align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: 0.2s ease;
+  align-items: center;
+  z-index: 9999;
 }
 
-.share-btn:hover {
-  background: transparent;
-}
-
-.share-btn svg {
-  fill: white;
+.viewer img {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 12px;
 }

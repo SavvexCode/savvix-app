@@ -82,7 +82,6 @@ export default function Landing() {
       <div className={`glass-card ${isLogin ? "show-login" : "show-signup"}`}>
         {/* LOGIN FORM */}
         <form className="form login-form" onSubmit={handleLogin}>
-          <h3 id="logo">SAVVIX</h3>
           <h2>Welcome Back</h2>
           <p className="subtitle">Login to your Savvix account</p>
 
