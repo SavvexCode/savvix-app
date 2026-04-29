@@ -1,14 +1,34 @@
-import MessageBubble from "./MessageBuble";
+import React, { useEffect, useRef } from "react";
 
-const demoMessages = [
-    { id: 1, text: "welcome to chat", mine: false},
-    {id: 2, text: "This feels clean already", mine: true},
-];
+export default function ChatMessages({ messages }) {
+  const bottomRef = useRef();
 
-export default function ChatMessages() {
-    return(
-    <div className="chat-messages"> 
-        {demoMessages.map(msg => ( <messageBubble key={msg.id} {...msg} />))}
-    </div>
+  // auto scroll to bottom
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  if (!messages || messages.length === 0) {
+    return (
+      <div className="messages">
+        <div style={{ color: "#888", textAlign: "center" }}>
+          No messages yet
+        </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="messages">
+      {messages.map((msg) => (
+        <div
+          key={msg.id}
+          className={`bubble ${msg.sender === "me" ? "me" : "them"}`}
+        >
+          {msg.text}
+        </div>
+      ))}
+      <div ref={bottomRef} />
+    </div>
+  );
 }

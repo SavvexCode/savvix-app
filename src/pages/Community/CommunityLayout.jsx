@@ -35,7 +35,7 @@ export default function CommunityLayout() {
 
         {/* Chat */}
         <button
-          onClick={() => navigate("community/chat")}
+          onClick={() => navigate("/community/chat")}
           className={isActive("/community/chat") ? "active" : ""}
         >
           <svg viewBox="0 0 24 24" strokeWidth="1.7" stroke="currentColor" fill="none">

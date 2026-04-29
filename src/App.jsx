@@ -31,7 +31,8 @@ export default function App() {
       {/* COMMUNITY ROUTES */}
       <Route path="/community/*" element={<CommunityLayout />}>
         <Route index element={<CommunityHome />} />
-        <Route path="/community/*" element={<Chat />} />
+        <Route path="chat" element={<Chat />} />
+        <Route path="chat/:id" element={<Chat />} />
       </Route>
 
       <Route path="/ai" element={<AIMode />} />
