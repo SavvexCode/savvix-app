@@ -141,19 +141,60 @@
     display: none;
   }
 }
-#q{
-  background: transparent;
-  border: none;
-  font-size: 15px;
-  color: #707070;
-  margin-left: 0;
-}
-.community-wrapper{
+.community-wrapper {
   display: flex;
   flex-direction: column;
-  height:100vh;
+  height: 100vh;
+}
+
+.exit-community {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #292e2b;
+  border-radius: 9px;
+  background: #121513;
+  color: #aeb7b0;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.exit-community:hover {
+  color: #eef2ef;
+  border-color: #465149;
+  background: #1a201c;
+}
+.exit-community svg { width: 17px; height: 17px; }
+@media (min-width: 800px) {
+  .exit-community { top: 14px; right: 20px; }
+}
+@media (max-width: 799px) {
+  .exit-community { top: 10px; right: 12px; min-height: 32px; }
 }
 .community-content{
   flex: 1;
+  min-height: 0;
+  min-width: 0;
   overflow: auto;
+}
+
+/* Give Chat a definite flex layout inside the mobile Outlet container. */
+.community-content:has(.chat-page) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.community-content:has(.chat-page) > .chat-page {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
 }

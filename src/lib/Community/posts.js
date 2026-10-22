@@ -109,3 +109,34 @@ export async function getPosts() {
 
   return data || [];
 }
+
+/** Delete a post only when it belongs to the currently authenticated user. */
+export async function deletePost(post) {
+  const postId = typeof post === "object" && post !== null
+    ? (post.id ?? post.post_id ?? post.postId)
+    : post;
+  if (postId == null || postId === "") throw new Error("Missing post ID");
+  const user = await getSBUser();
+
+  // Some versions of the community table use post_id instead of id.
+  const idColumn = typeof post === "object" && post !== null && post.id == null && post.post_id != null
+    ? "post_id"
+    : "id";
+  const { data, error } = await supabase
+    .from("community_posts")
+    .delete()
+    .eq(idColumn, postId)
+    .eq("user_id", user.id)
+    .select(idColumn)
+    .maybeSingle();
+
+  if (error) {
+    console.error("deletePost error:", error);
+    throw error;
+  }
+  if (!data) {
+    throw new Error("This post could not be deleted. Check that it belongs to you and that the Supabase DELETE policy allows auth.uid() = user_id.");
+  }
+
+  return data;
+}

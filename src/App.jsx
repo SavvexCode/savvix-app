@@ -19,6 +19,7 @@ import AiSettings from "./pages/Settings/AiSettings/AiSettings.jsx";
 import Privacy from "./pages/Settings/Privacy.jsx";
 import DeleteAccount from "./pages/Settings/DeleteAccount.jsx";
 import Chat from "./pages/Community/chat/Chat.jsx";
+import CommunityPlaceholder from "./pages/Community/CommunityPlaceholder.jsx";
 
 
 
@@ -33,6 +34,8 @@ export default function App() {
         <Route index element={<CommunityHome />} />
         <Route path="chat" element={<Chat />} />
         <Route path="chat/:id" element={<Chat />} />
+        <Route path="groups" element={<CommunityPlaceholder section="Groups" />} />
+        <Route path="resources" element={<CommunityPlaceholder section="Resources" />} />
       </Route>
 
       <Route path="/ai" element={<AIMode />} />

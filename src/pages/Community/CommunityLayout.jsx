@@ -14,16 +14,9 @@ export default function CommunityLayout() {
   return (
     <div className="community-wrapper">
 
-      {/* 🔥 DESKTOP LEFT SIDEBAR */}
+      {/* DESKTOP COMMUNITY NAVIGATION */}
       <div className="desktop-nav">
-        {/* Back button */}
-        <button onClick={() => navigate("/home")} className={isActive("/home") ? "active" : ""}>
-          <svg viewBox="0 0 24 24" strokeWidth="1.7" stroke="currentColor" fill="none">
-            <path d="M15 6 L8 12 L15 18" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-
-        {/* Home */}
+        {/* Community feed */}
         <button
           onClick={() => navigate("/community")}
           className={isActive("/community") ? "active" : ""}
@@ -69,14 +62,21 @@ export default function CommunityLayout() {
         </button>
       </div>
 
-      {/* 🔥 MAIN CONTENT */}
+      {/* Exit is kept separate from the main navigation to avoid a cramped back button. */}
+      <button type="button" className="exit-community" onClick={() => navigate("/home")} aria-label="Exit Community" title="Back to Savvix Home">
+        <svg viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" fill="none" aria-hidden="true">
+          <path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>Exit</span>
+      </button>
+
+      {/* MAIN CONTENT */}
       <div className="community-content">
         <Outlet />
       </div>
 
-      {/* 🔥 MOBILE BOTTOM NAVIGATION */}
+      {/* MOBILE BOTTOM NAVIGATION: all destinations use icons */}
       {!isChatPage && <nav className="mobile-nav">
-        <button id="q" onClick={() => navigate("/home")}> &larr; </button>
         <button
           className={`nav-item ${isActive("/community") ? "active" : ""}`}
           onClick={() => navigate("/community")}

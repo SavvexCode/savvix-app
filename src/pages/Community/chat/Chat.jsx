@@ -21,12 +21,23 @@ export default function Chat() {
   useEffect(() => {
     let mounted = true;
     async function init() {
-      const { data, error: authError } = await supabase.auth.getUser();
-      if (authError || !data.user) {
-        if (mounted) setError("You need to be signed in to use chat.");
-        return;
+      try {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (authError || !data?.user) {
+          if (mounted) {
+            setError("You need to be signed in to use chat.");
+            setLoadingUsers(false);
+          }
+          return;
+        }
+        if (mounted) setCurrentUser(data.user);
+      } catch (err) {
+        console.error("Chat authentication failed:", err);
+        if (mounted) {
+          setError("Chat could not verify your session. Refresh and try again.");
+          setLoadingUsers(false);
+        }
       }
-      if (mounted) setCurrentUser(data.user);
     }
     init();
     return () => { mounted = false; };
@@ -225,7 +236,11 @@ export default function Chat() {
           {loadingUsers ? (
             <div className="chat-state">Loading people…</div>
           ) : conversations.length === 0 ? (
-            <div className="chat-state">No other users found.</div>
+            <div className="chat-empty-state">
+              <div className="chat-empty-icon" aria-hidden="true">✉</div>
+              <strong>No conversations yet</strong>
+              <span>When other students join Savvix, you’ll be able to find them here and start a conversation.</span>
+            </div>
           ) : (
             conversations.map((user) => (
               <button

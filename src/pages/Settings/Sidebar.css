@@ -1,5 +1,5 @@
 
-.sidebar {
+#settings-sidebar .sidebar {
   width: 260px;
   height: 100vh;
   background: #101010;
@@ -36,7 +36,7 @@
   color: #ff4444;
 }
 @media (max-width: 768px) {
-  .sidebar {
+  #settings-sidebar .sidebar {
     padding-top: 1rem;
   }
 }
