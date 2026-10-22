@@ -8,7 +8,8 @@ export default function CommunityLayout() {
   const location = useLocation();
 
   // Helper to check if a page is active (for icon stroke highlight)
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => path === "/community/chat" ? location.pathname.startsWith(path) : location.pathname === path;
+  const isChatPage = location.pathname.startsWith("/community/chat");
 
   return (
     <div className="community-wrapper">
@@ -74,7 +75,7 @@ export default function CommunityLayout() {
       </div>
 
       {/* 🔥 MOBILE BOTTOM NAVIGATION */}
-      <nav className="mobile-nav">
+      {!isChatPage && <nav className="mobile-nav">
         <button id="q" onClick={() => navigate("/home")}> &larr; </button>
         <button
           className={`nav-item ${isActive("/community") ? "active" : ""}`}
@@ -116,7 +117,7 @@ export default function CommunityLayout() {
             <path d="M6 8 H18" />
           </svg>
         </button>
-      </nav>
+      </nav>}
     </div>
   );
 }

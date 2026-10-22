@@ -206,3 +206,30 @@ textarea {
   max-height: 90%;
   border-radius: 12px;
 }
+/* Savvix feed polish */
+.community{background:radial-gradient(circle at 50% -10%,rgba(0,255,209,.08),transparent 34%),#090b0f}
+.feed{padding-top:28px}
+.post{background:rgba(20,23,29,.88);border-color:rgba(255,255,255,.07);box-shadow:0 10px 35px rgba(0,0,0,.18);padding:18px}
+.post:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(0,0,0,.26)}
+.avatar{width:44px;height:44px;border:1px solid rgba(255,255,255,.1)}
+.user{font-size:.94rem}.time{margin-top:2px}
+.text{font-size:.98rem;color:#e9edf2;white-space:pre-wrap;word-break:break-word}
+.media img,.media video{max-height:620px;object-fit:cover}
+.actions{align-items:center;border-top:1px solid rgba(255,255,255,.06);padding-top:12px}
+.vote,.icon{min-height:38px;box-sizing:border-box}
+.vote{padding:7px 13px;border:1px solid rgba(255,255,255,.05);color:#aeb7c2}
+.vote svg{width:17px;height:17px;fill:currentColor;stroke:currentColor;stroke-width:1.5}
+.vote.fire.active{background:rgba(255,69,0,.13);border-color:rgba(255,69,0,.3)}
+.vote.ice.active{background:rgba(79,140,255,.13);border-color:rgba(79,140,255,.3)}
+.icon{width:38px;border-radius:50%;font-size:1.05rem}.icon:hover{background:rgba(255,255,255,.06)}
+.fab{right:clamp(18px,4vw,30px);bottom:30px;width:58px;height:58px;box-shadow:0 10px 28px rgba(255,69,0,.3);font-size:26px}
+.modal{z-index:10000;padding:16px;box-sizing:border-box}.modal-box{box-sizing:border-box;max-height:90dvh;overflow:auto}
+.modal textarea{box-sizing:border-box;min-height:130px;resize:vertical;font:inherit}
+.modal-actions{gap:10px}.media-btn,.modal-actions .primary{min-height:42px;padding:0 16px}
+.viewer{z-index:11000;padding:16px;box-sizing:border-box}.viewer img{object-fit:contain}
+@media(max-width:600px){
+.feed{padding:12px 10px 110px}.post{padding:13px;border-radius:15px;margin-bottom:11px}
+.actions{gap:6px}.vote{padding:6px 10px}.vote span{font-size:12px}.icon{margin-left:auto}.icon+ .icon{margin-left:0}
+.fab{bottom:20px;right:18px}
+.modal-box{border-radius:18px;padding:14px}.modal-actions{flex-direction:column}.modal-actions>*{width:100%}
+}

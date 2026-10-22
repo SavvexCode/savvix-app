@@ -5,10 +5,18 @@ export default function ChatInput({ onSend }) {
   const [text, setText] = useState("");
 
   function handleSend() {
-    if (!text.trim()) return;
+    const value = text.trim();
+    if (!value) return;
 
-    onSend(text);
+    onSend(value);
     setText("");
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   }
 
   return (
@@ -16,6 +24,7 @@ export default function ChatInput({ onSend }) {
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder="Message..."
       />
       <button onClick={handleSend}>Send</button>

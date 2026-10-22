@@ -65,7 +65,7 @@ export async function createPost({ content = null, media_url = null, media_type 
     const { data: profile } = await supabase
       .from("profiles")
       .select("username")
-      .eq("id", user.id)
+      .eq("user_id", user.id)
       .single();
 
     if (profile?.username) username = profile.username;

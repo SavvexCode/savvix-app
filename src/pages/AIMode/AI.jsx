@@ -1,15 +1,7 @@
 // AI.jsx
 import React, { useState, useEffect, useRef } from "react";
 import "./AI.css";
-import { auth, db } from "../../firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  orderBy,
-} from "firebase/firestore";
+import { supabase } from "../../lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
 
 export default function AI() {
@@ -34,54 +26,32 @@ export default function AI() {
   }, [messages, isTyping]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      const newUid = user?.uid || null;
+    supabase.auth.getUser().then(({ data }) => {
+      const newUid = data?.user?.id || null;
       setUid(newUid);
       if (newUid) loadMessagesForUser(newUid);
-      else {
-        setMessages((prev) => {
-          if (!prev || prev.length === 0) {
-            return [{ sender: "bot", text: "Welcome to Savvix AI — ask me anything.", id: "m-start" }];
-          }
-          return prev;
-        });
-      }
     });
-    return () => unsub();
   }, []);
 
   const loadMessagesForUser = async (userId) => {
     if (!userId) return;
     try {
-      const q = query(collection(db, "messages", userId, "userMessages"), orderBy("timestamp", "asc"));
-      const snapshot = await getDocs(q);
-      const loaded = snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-          sender: data.sender || "bot",
-          text: data.text || "",
-          id: data.id || doc.id || `${Date.now()}-${Math.random()}`,
-          timestamp: data.timestamp || null,
-        };
-      });
-      if (loaded.length) setMessages(loaded);
+      const key = `savvix_ai_messages_${userId}`;
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(saved) && saved.length) setMessages(saved);
     } catch (err) {
-      console.error("Failed to load messages:", err);
+      console.error("Failed to load AI history:", err);
     }
   };
 
   const saveMessage = async (msg) => {
-    const user = auth.currentUser;
-    const userId = user?.uid;
-    if (!userId) return;
+    if (!uid) return;
     try {
-      await addDoc(collection(db, "messages", userId, "userMessages"), {
-        sender: msg.sender,
-        text: msg.text,
-        timestamp: new Date(),
-      });
+      const key = `savvix_ai_messages_${uid}`;
+      const current = JSON.parse(localStorage.getItem(key) || "[]");
+      localStorage.setItem(key, JSON.stringify([...current, msg].slice(-200)));
     } catch (err) {
-      console.error("Error saving message:", err);
+      console.error("Error saving AI message:", err);
     }
   };
 
@@ -125,7 +95,7 @@ export default function AI() {
 
       if (!res.ok) {
         let errBody = "";
-        try { errBody = await res.json(); } catch {}
+        try { errBody = await res.json(); } catch { errBody = ""; }
         console.warn("AI fetch non-ok:", res.status, errBody);
         return "⚠️ AI backend error. Try again later.";
       }

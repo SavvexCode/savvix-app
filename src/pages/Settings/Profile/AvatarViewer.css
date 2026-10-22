@@ -1,31 +1,103 @@
-/* src/pages/Profile/AvatarViewer.css */
 .avatar-viewer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.75);
+  box-sizing: border-box;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, .82);
   display: grid;
   place-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
   z-index: 9999;
-  animation: fadeIn .18s ease;
+  animation: avatarFadeIn .18s ease;
 }
-.avatar-viewer-inner {
-  max-width: 95vw;
+
+.avatar-viewer-dialog {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  max-width: min(95vw, 1100px);
   max-height: 95vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  max-height: 95dvh;
+  min-width: 0;
 }
+
+.avatar-viewer-close {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 50%;
+  background: rgba(0,0,0,.72);
+  color: #fff;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.avatar-viewer-close:focus-visible {
+  outline: 2px solid #00ff9d;
+  outline-offset: 3px;
+}
+
 .avatar-full {
+  display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(95vh - 1rem);
+  max-height: calc(95dvh - 1rem);
+  object-fit: contain;
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0,0,0,.7);
-  transform-origin:center;
-  animation: popIn .2s ease;
+  animation: avatarPopIn .2s ease;
 }
-@keyframes fadeIn { from {opacity:0} to {opacity:1} }
-@keyframes popIn { from { transform: scale(.95); opacity:0 } to { transform: scale(1); opacity:1 } }
 
+.avatar-full.placeholder {
+  display: grid;
+  place-items: center;
+  min-width: min(280px, 70vw);
+  min-height: 180px;
+  padding: 1rem;
+  box-sizing: border-box;
+  color: #aaa;
+  background: #151515;
+}
 
+@keyframes avatarFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
+@keyframes avatarPopIn {
+  from { transform: scale(.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 
+@media (max-width: 480px) {
+  .avatar-viewer-dialog {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .avatar-full {
+    max-width: 100%;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-viewer-overlay,
+  .avatar-full {
+    animation: none;
+  }
+}

@@ -199,3 +199,26 @@
 
 /* small niceties */
 code { background:#0b0b0b; padding:4px 6px; border-radius:6px; color:var(--muted); font-size:.92rem; }
+@media (max-width: 768px) {
+  .svx-ai-page {
+    min-height: 0;
+    padding: .25rem 0 1rem;
+    overflow-x: clip;
+  }
+
+  .svx-top { min-width: 0; }
+  .svx-top p { line-height: 1.45; }
+  .svx-top-actions { gap: .5rem; }
+  .svx-top-actions .svx-btn { flex: 1; min-width: 0; min-height: 44px; padding-inline: .6rem; }
+  .svx-body-inner { padding: 12px; min-width: 0; }
+  .svx-row { min-width: 0; }
+  .svx-field { min-width: 0; width: 100%; }
+  .svx-field select,
+  .svx-field input:not([type="checkbox"]):not([type="range"]),
+  .svx-field textarea { box-sizing: border-box; width: 100%; min-height: 44px; font-size: 16px; }
+  .svx-memory { align-items: flex-start; flex-wrap: wrap; }
+  .svx-preview { white-space: normal; overflow-wrap: anywhere; }
+  .svx-cta { width: 100%; flex-wrap: wrap; }
+  .svx-cta .svx-btn { min-height: 44px; }
+  .svx-accordion:hover { transform: none; }
+}

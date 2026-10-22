@@ -2,11 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Landing.css";
-import { auth } from "../firebase";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
+import { supabase } from "../lib/supabaseClient";
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -37,7 +33,8 @@ export default function Landing() {
     setLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
 
       if (remember) {
         localStorage.setItem("savvixRemember", "true");
@@ -45,7 +42,7 @@ export default function Landing() {
       localStorage.removeItem("savvixSignedOut");
 
       navigate("/home");
-    } catch (err) {
+    } catch {
       setError("Login failed. Check your email or password.");
     } finally {
       setLoading(false);
@@ -63,9 +60,10 @@ export default function Landing() {
 
     setLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) throw error;
       navigate("/home");
-    } catch (err) {
+    } catch {
       setError("Registration failed. Try another email.");
     } finally {
       setLoading(false);

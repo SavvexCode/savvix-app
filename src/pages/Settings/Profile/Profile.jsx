@@ -4,7 +4,6 @@ import "./Profile.css";
 import { calculateAge, compressImage } from "./profileUtils";
 import AvatarViewer from "./AvatarViewer";
 
-import { auth } from "../../../firebase"; // kept for firebase logout
 import { supabase } from "../../../lib/supabaseClient";
 
 export default function Profile() {
@@ -302,7 +301,12 @@ export default function Profile() {
       <div className="profile-card">
         {/* LEFT SIDE */}
         <div className="profile-left">
-          <div className="avatar-hex" onClick={() => setShowViewer(true)}>
+          <button
+            type="button"
+            className="avatar-hex"
+            aria-label="View profile photo"
+            onClick={() => setShowViewer(true)}
+          >
             <div className="avatar-inner">
               {avatarURL ? (
                 <img src={avatarURL} alt="avatar" />
@@ -315,7 +319,7 @@ export default function Profile() {
                 </div>
               )}
             </div>
-          </div>
+          </button>
 
           <div className="avatar-actions">
             {!avatarURL ? (

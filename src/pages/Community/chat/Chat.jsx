@@ -1,205 +1,268 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import "./Chat.css";
 
 import ChatHeader from "./ChatHeader";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
-
 import { supabase } from "../../../lib/supabaseClient";
 
-export default function Chat({ setIsChatOpen }) {
-  const [activeChat, setActiveChat] = useState(null);
+export default function Chat() {
+  const navigate = useNavigate();
+  const { id: chatId } = useParams();
+
+  const [currentUser, setCurrentUser] = useState(null);
   const [conversations, setConversations] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [error, setError] = useState("");
 
-  // 🔥 FIXED: properly update parent (no undefined var)
   useEffect(() => {
-    if (setIsChatOpen) {
-      setIsChatOpen(!!activeChat);
+    let mounted = true;
+    async function init() {
+      const { data, error: authError } = await supabase.auth.getUser();
+      if (authError || !data.user) {
+        if (mounted) setError("You need to be signed in to use chat.");
+        return;
+      }
+      if (mounted) setCurrentUser(data.user);
     }
-  }, [activeChat, setIsChatOpen]);
-
-  // ================= FETCH USERS =================
-  useEffect(() => {
-    fetchUsers();
+    init();
+    return () => { mounted = false; };
   }, []);
 
-  async function fetchUsers() {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, username, display_name, avatar_url")
-        .neq("user_id", user.id);
-
-      if (error) throw error;
-
-      setConversations(data || []);
-    } catch (err) {
-      console.error("fetch users error:", err);
-    }
-  }
-
-  // ================= OPEN CHAT =================
-  async function openChat(otherUser) {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: existing, error } = await supabase
-        .from("conversations")
-        .select("*")
-        .or(
-          `and(user1_id.eq.${user.id},user2_id.eq.${otherUser.user_id}),and(user1_id.eq.${otherUser.user_id},user2_id.eq.${user.id})`
-        )
-        .maybeSingle();
-
-      if (error) throw error;
-
-      let convo = existing;
-
-      if (!convo) {
-        const { data: newConvo, error: createError } = await supabase
-          .from("conversations")
-          .insert({
-            user1_id: user.id,
-            user2_id: otherUser.user_id,
-          })
-          .select()
-          .single();
-
-        if (createError) throw createError;
-
-        convo = newConvo;
-      }
-
-      setActiveChat({
-        ...otherUser,
-        conversation_id: convo?.id,
-      });
-
-    } catch (err) {
-      console.error("openChat error:", err);
-    }
-  }
-
-  // ================= FETCH MESSAGES =================
   useEffect(() => {
-    if (!activeChat?.conversation_id) return;
-    fetchMessages(activeChat.conversation_id);
-  }, [activeChat]);
+    if (!currentUser) return;
+    fetchUsers();
+  }, [currentUser]);
 
-  async function fetchMessages(convoId) {
-    try {
-      const { data, error } = await supabase
+  async function fetchUsers() {
+    setLoadingUsers(true);
+    setError("");
+    const { data, error: fetchError } = await supabase
+      .from("profiles")
+      .select("user_id, username, display_name, avatar_url")
+      .neq("user_id", currentUser.id)
+      .order("display_name", { ascending: true });
+
+    if (fetchError) {
+      console.error("fetch users error:", fetchError);
+      setError("Could not load people to chat with.");
+      setConversations([]);
+    } else {
+      setConversations(data || []);
+    }
+    setLoadingUsers(false);
+  }
+
+  useEffect(() => {
+    if (!chatId || !currentUser || !conversations.length) {
+      if (!chatId) {
+        setActiveChat(null);
+        setMessages([]);
+      }
+      return;
+    }
+
+    const otherUser = conversations.find((user) => user.user_id === chatId);
+    if (!otherUser) return;
+
+    let cancelled = false;
+    async function loadConversation() {
+      try {
+        const conversation = await getOrCreateConversation(otherUser.user_id);
+        if (!cancelled) {
+          setActiveChat({ ...otherUser, conversation_id: conversation.id });
+        }
+      } catch (err) {
+        console.error("openChat error:", err);
+        if (!cancelled) setError("Could not open this conversation.");
+      }
+    }
+    loadConversation();
+
+    return () => { cancelled = true; };
+  }, [chatId, currentUser, conversations]);
+
+  async function getOrCreateConversation(otherUserId) {
+    const pair =
+      "and(user1_id.eq." + currentUser.id + ",user2_id.eq." + otherUserId +
+      "),and(user1_id.eq." + otherUserId + ",user2_id.eq." + currentUser.id + ")";
+
+    const { data: existing, error: findError } = await supabase
+      .from("conversations")
+      .select("*")
+      .or(pair)
+      .maybeSingle();
+
+    if (findError) throw findError;
+    if (existing) return existing;
+
+    const { data: created, error: createError } = await supabase
+      .from("conversations")
+      .insert({ user1_id: currentUser.id, user2_id: otherUserId })
+      .select()
+      .single();
+
+    if (createError) throw createError;
+    return created;
+  }
+
+  async function openChat(otherUser) {
+    setError("");
+    navigate("/community/chat/" + otherUser.user_id);
+  }
+
+  useEffect(() => {
+    if (!activeChat?.conversation_id || !currentUser) return;
+
+    let cancelled = false;
+    const conversationId = activeChat.conversation_id;
+
+    async function loadMessages() {
+      const { data, error: fetchError } = await supabase
         .from("message")
         .select("*")
-        .eq("conversation_id", convoId)
+        .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true });
 
-      if (error) throw error;
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const formatted = (data || []).map((msg) => ({
-        id: msg.id,
-        text: msg.content || "",
-        sender: msg.sender_id === user.id ? "me" : "them",
-      }));
-
-      setMessages(formatted);
-
-    } catch (err) {
-      console.error("fetchMessages error:", err);
-    }
-  }
-
-  // ================= SEND MESSAGE =================
-  async function handleSendMessage(text) {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !activeChat?.conversation_id) return;
-
-      // 🔥 instant UI update
-      const newMsg = {
-        id: Date.now(),
-        text,
-        sender: "me",
-      };
-
-      setMessages((prev) => [...prev, newMsg]);
-
-      // 🔥 save to DB
-      const { error } = await supabase
-        .from("message")
-        .insert({
-          conversation_id: activeChat.conversation_id,
-          sender_id: user.id,
-          content: text,
-        });
-
-      if (error) {
-        console.error("Insert error:", error);
+      if (fetchError) {
+        console.error("fetchMessages error:", fetchError);
+        if (!cancelled) setError("Could not load messages.");
+        return;
       }
 
-    } catch (err) {
-      console.error("send message error:", err);
+      if (!cancelled) {
+        setMessages((data || []).map(formatMessage));
+      }
+    }
+
+    loadMessages();
+
+    const channel = supabase
+      .channel("conversation:" + conversationId)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "message",
+          filter: "conversation_id=eq." + conversationId,
+        },
+        (payload) => {
+          const message = formatMessage(payload.new);
+          setMessages((prev) =>
+            prev.some((item) => item.id === message.id)
+              ? prev
+              : [...prev, message]
+          );
+        }
+      )
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") {
+          console.warn("Chat realtime status:", status);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, [activeChat?.conversation_id, currentUser]);
+
+  function formatMessage(msg) {
+    return {
+      id: msg.id,
+      text: msg.content || "",
+      sender: msg.sender_id === currentUser?.id ? "me" : "them",
+      created_at: msg.created_at,
+    };
+  }
+
+  async function handleSendMessage(text) {
+    const content = text.trim();
+    if (!content || !activeChat?.conversation_id || !currentUser) return;
+
+    const { data, error: sendError } = await supabase
+      .from("message")
+      .insert({
+        conversation_id: activeChat.conversation_id,
+        sender_id: currentUser.id,
+        content,
+      })
+      .select()
+      .single();
+
+    if (sendError) {
+      console.error("send message error:", sendError);
+      setError("Message failed to send. Try again.");
+      return;
+    }
+
+    if (data) {
+      const message = formatMessage(data);
+      setMessages((prev) =>
+        prev.some((item) => item.id === message.id)
+          ? prev
+          : [...prev, message]
+      );
     }
   }
 
-  // ================= UI =================
-  return (
-    <div className={`chat-page ${activeChat ? "chat-open" : ""}`}>
+  function closeChat() {
+    navigate("/community/chat");
+  }
 
-      {/* SIDEBAR */}
-      <aside className={`sidebar ${activeChat ? "hide-mobile" : ""}`}>
+  return (
+    <div className="chat-page">
+      <aside className={"sidebar " + (activeChat ? "hide-mobile" : "")}>
         <div className="sidebar-header">Chats</div>
 
-        <div className="chat-list">
-          {conversations.map((c) => (
-            <div
-              key={c.user_id}
-              className="chat-item"
-              onClick={() => openChat(c)}
-            >
-              {c.avatar_url ? (
-                <img src={c.avatar_url} className="avatar" alt="" />
-              ) : (
-                <div className="avatar" />
-              )}
+        {error && <div className="chat-error">{error}</div>}
 
-              <div className="chat-info">
-                <div className="name">
-                  {c.display_name || c.username || "Unknown"}
-                </div>
-                <div className="preview">Tap to open</div>
-              </div>
-            </div>
-          ))}
+        <div className="chat-list">
+          {loadingUsers ? (
+            <div className="chat-state">Loading people…</div>
+          ) : conversations.length === 0 ? (
+            <div className="chat-state">No other users found.</div>
+          ) : (
+            conversations.map((user) => (
+              <button
+                key={user.user_id}
+                type="button"
+                className="chat-item"
+                onClick={() => openChat(user)}
+              >
+                {user.avatar_url ? (
+                  <img src={user.avatar_url} className="avatar" alt="" />
+                ) : (
+                  <div className="avatar" aria-hidden="true" />
+                )}
+                <span className="chat-info">
+                  <span className="name">
+                    {user.display_name || user.username || "Unknown"}
+                  </span>
+                  <span className="preview">Open conversation</span>
+                </span>
+              </button>
+            ))
+          )}
         </div>
       </aside>
 
-      {/* CHAT AREA */}
-      <section className={`chat-area ${!activeChat ? "hide-mobile" : ""}`}>
+      <section className={"chat-area " + (!activeChat ? "hide-mobile" : "")}>
         {activeChat ? (
           <>
-            <ChatHeader
-              chat={activeChat}
-              onBack={() => setActiveChat(null)}
-            />
-
+            <ChatHeader chat={activeChat} onBack={closeChat} />
             <ChatMessages messages={messages} />
-
-            <ChatInput
-              conversationId={activeChat.conversation_id}
-              onSend={handleSendMessage}
-            />
+            <ChatInput onSend={handleSendMessage} />
           </>
         ) : (
-          <div className="empty">Select a chat</div>
+          <div className="empty">
+            <strong>Select a chat</strong>
+            <span>Choose someone from the list to start messaging.</span>
+          </div>
         )}
       </section>
     </div>

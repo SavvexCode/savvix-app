@@ -1,28 +1,28 @@
-
-/* ROOT LAYOUT */
+/* Settings shell: stable desktop columns and a contained mobile drawer. */
 .settings-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   width: 100%;
   height: 100vh;
+  height: 100dvh;
+  min-width: 0;
   background: #000;
   overflow: hidden;
   position: relative;
 }
 
-/* ---------------- TOP BAR ---------------- */
 .topbar {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0 0 auto;
   height: 55px;
+  box-sizing: border-box;
   width: 100%;
   background: #0a0a0a;
   border-bottom: 1px solid #151515;
   display: flex;
   align-items: center;
   padding: 0 1rem;
-  z-index: 50;
+  z-index: 120;
 }
 
 .topbar-title {
@@ -32,45 +32,175 @@
   color: #00ffbb;
 }
 
-.topbar-btn {
+.topbar-btn,
+.sav {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
   background: transparent;
   border: none;
   color: #eaeaea;
   font-size: 1.5rem;
-  margin-right: .7rem;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-/* Push content under topbar */
-.settings-content {
-  padding: 5rem 2rem 2rem 2rem;
+.sav { color: #00ff9d; }
+.topbar-btn:hover,
+.sav:hover { background: rgba(255,255,255,.06); }
+.topbar-btn:focus-visible,
+.sav:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid #00ff9d;
+  outline-offset: 3px;
+}
+
+#settings-sidebar {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding-top: 55px;
+  overflow: hidden;
+}
+
+.sidebar {
+  box-sizing: border-box;
+  width: 260px;
+  height: calc(100vh - 55px);
+  height: calc(100dvh - 55px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.settings-content,
+.settings-content * {
+  box-sizing: border-box;
+}
+
+.settings-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.settings-content {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 5rem 2rem 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   color: white;
 }
 
-/* ----------- MOBILE RESPONSIVE ------------ */
+.settings-scrim { display: none; }
+
+@media (min-width: 769px) {
+  .topbar-btn { display: none; }
+}
+
 @media (max-width: 768px) {
   .settings-layout {
-    grid-template-columns: 1fr;
+    display: block;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
   }
 
-  /* Sidebar hidden on mobile unless open */
-  .sidebar {
+  #settings-sidebar.settings-sidebar-shell {
     position: fixed;
-    top: 55px; /* under top bar */
-    left: -260px;
-    width: 260px;
+    inset: 55px auto 0 0;
+    width: min(290px, 88vw);
     height: calc(100vh - 55px);
+    height: calc(100dvh - 55px);
+    padding: 0;
+    overflow: visible;
+    z-index: 110;
+    pointer-events: none;
+  }
+
+  #settings-sidebar.settings-sidebar-shell.open {
+    pointer-events: auto;
+  }
+
+  .sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 1.1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
     background: #0a0a0a;
-    transition: left 0.3s ease;
-    z-index: 40;
+    border-right: 1px solid #1a1a1a;
+    box-shadow: 12px 0 30px rgba(0,0,0,.45);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform .24s ease, visibility .24s ease;
+    z-index: 110;
   }
 
   .sidebar.open {
-    left: 0;
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .settings-title { margin: .3rem 0 1.4rem; }
+  .settings-nav { gap: .45rem; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: .7rem .75rem;
+    border-radius: 9px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-item.active { background: rgba(0,255,157,.08); }
+
+  .settings-scrim {
+    display: block;
+    position: fixed;
+    inset: 55px 0 0;
+    width: 100%;
+    height: calc(100vh - 55px);
+    height: calc(100dvh - 55px);
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(0,0,0,.62);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    z-index: 100;
   }
 
   .settings-content {
-    padding: 5rem 1rem 2rem 1rem;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: calc(55px + 1rem) .75rem calc(1.5rem + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
 }

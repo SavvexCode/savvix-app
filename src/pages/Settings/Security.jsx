@@ -1,18 +1,10 @@
 // src/pages/Settings/Security.jsx
 import React, { useEffect, useState } from "react";
 import "./Security.css";
-import { auth } from "../../firebase";
-import {
-  updateEmail,
-  updatePassword,
-  sendEmailVerification,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  signOut,
-} from "firebase/auth";
+import { supabase } from "../../lib/supabaseClient";
 
 export default function Security() {
-  const user = auth.currentUser;
+  const [user, setUser] = useState(null);
 
   const [info, setInfo] = useState({
     email: "",
@@ -33,15 +25,17 @@ export default function Security() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    const metadata = user.metadata;
+    supabase.auth.getUser().then(({ data }) => setUser(data?.user || null));
+  }, []);
 
+  useEffect(() => {
+    if (!user) return;
     setInfo({
-      email: user.email,
-      uid: user.uid,
-      createdAt: metadata.creationTime,
-      lastLogin: metadata.lastSignInTime,
-      emailVerified: user.emailVerified,
+      email: user.email || "",
+      uid: user.id || "",
+      createdAt: user.created_at ? new Date(user.created_at).toLocaleString() : "",
+      lastLogin: user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "",
+      emailVerified: !!user.email_confirmed_at,
     });
   }, [user]);
 
@@ -62,13 +56,10 @@ export default function Security() {
     try {
       setLoading(true);
 
-      const pass = prompt("Enter your current password to confirm:");
-      if (!pass) return;
-
-      const cred = EmailAuthProvider.credential(info.email, pass);
-      await reauthenticateWithCredential(user, cred);
-
-      await updateEmail(user, newEmail.trim());
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: info.email, password: oldPass || prompt("Enter your current password to confirm:") || "" });
+      if (verifyError) throw verifyError;
+      const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
+      if (error) throw error;
       alert("Email updated.");
       setInfo((i) => ({ ...i, email: newEmail }));
       setNewEmail("");
@@ -89,10 +80,10 @@ export default function Security() {
 
     try {
       setLoading(true);
-      const cred = EmailAuthProvider.credential(info.email, oldPass);
-      await reauthenticateWithCredential(user, cred);
-
-      await updatePassword(user, newPass);
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: info.email, password: oldPass });
+      if (verifyError) throw verifyError;
+      const { error } = await supabase.auth.updateUser({ password: newPass });
+      if (error) throw error;
       alert("Password updated.");
       setOldPass("");
       setNewPass("");
@@ -109,7 +100,8 @@ export default function Security() {
   // ---------------------------
   async function handleVerifyEmail() {
     try {
-      await sendEmailVerification(user);
+      const { error } = await supabase.auth.resend({ type: "signup", email: user?.email });
+      if (error) throw error;
       alert("Verification email sent. Check your inbox.");
     } catch (err) {
       alert(err.message);
@@ -120,13 +112,14 @@ export default function Security() {
   // SIGN OUT
   // ---------------------------
   async function handleSignoutDevice() {
-    await signOut(auth);
+    await supabase.auth.signOut();
+    localStorage.clear();
+    sessionStorage.clear();
     window.location.href = "/";
   }
 
   async function handleSignoutEverywhere() {
-    alert("Firebase doesn't fully support global logout, but tokens reset on refresh.");
-    await signOut(auth);
+    await supabase.auth.signOut({ scope: "global" });
     window.location.href = "/";
   }
 

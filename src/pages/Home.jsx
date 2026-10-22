@@ -2,68 +2,37 @@
 import React, { useEffect, useState } from "react";
 import "./Home.css";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { auth } from "../firebase";
-import { onAuthStateChanged, signOut } from "firebase/auth";
 import { supabase } from "../lib/supabaseClient";
-import SupabaseAuthPopup from "../components/SupabaseAuthPopup";
 
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation(); // 🔥 THIS is the key
 
   const [loading, setLoading] = useState(true);
-  const [showSupabaseVerify, setShowSupabaseVerify] = useState(false);
-  const [userEmail, setUserEmail] = useState("");
 
-  // 🔥 Detect if we're inside chat route
+  // Detect if we're inside chat route
   const isChatPage = location.pathname.includes("/community/chat");
 
-  // ================= FIREBASE CHECK =================
+  // ================= SUPABASE AUTH CHECK =================
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       const isGuest = localStorage.getItem("savvixGuest");
 
-      if (!user && !isGuest) {
+      if (!session && isGuest !== "true") {
         navigate("/");
         return;
       }
 
-      if (isGuest === "true") {
-        setLoading(false);
-        return;
-      }
-
-      if (user?.email) {
-        setUserEmail(user.email);
-      }
-
       setLoading(false);
-    });
-
-    return () => unsub();
-  }, []);
-
-  // ================= SUPABASE CHECK =================
-  useEffect(() => {
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      if (!session) {
-        setShowSupabaseVerify(true);
-      }
     };
 
     checkSession();
-  }, []);
-
-  const handleVerified = () => {
-    localStorage.setItem("supabaseVerified", "true");
-    setShowSupabaseVerify(false);
-  };
+  }, [navigate]);
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       localStorage.clear();
       sessionStorage.clear();
       navigate("/");
@@ -77,10 +46,6 @@ export default function Home() {
   return (
     <div className="home-container">
 
-      {showSupabaseVerify && (
-        <SupabaseAuthPopup email={userEmail} onDone={handleVerified} />
-      )}
-
       <div className="overlay"></div>
 
       {/* 🔥 NAVBAR ONLY SHOWS IF NOT IN CHAT */}
@@ -90,7 +55,7 @@ export default function Home() {
           <nav className="nav-buttons">
             <Link to="/ai" className="nav-btn">AI MODE</Link>
             <Link to="/community" className="nav-btn">COMMUNITY</Link>
-            <Link to="/Settings" className="nav-btn">PROFILE</Link>
+            <Link to="/settings/profile" className="nav-btn" onClick={() => navigate("/settings/profile")}>PROFILE</Link>
             <Link to="/contact" className="nav-btn">CONTACT</Link>
           </nav>
         </header>

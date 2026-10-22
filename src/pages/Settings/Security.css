@@ -170,3 +170,21 @@
     gap: 4px;
   }
 }
+/* Mobile: keep the settings shell as the single scroll container. */
+@media (max-width: 768px) {
+  .security-page {
+    width: 100%;
+    padding: .25rem 0 1rem;
+    overflow: visible;
+  }
+
+  .security-container { gap: 1rem; }
+  .sec-card { padding: 1rem; border-radius: 12px; }
+  .sec-card h2 { font-size: 1.2rem; }
+  .info-row { min-width: 0; overflow-wrap: anywhere; }
+  .uid-box { max-width: 100%; flex-wrap: wrap; }
+  .uid { overflow-wrap: anywhere; }
+  .field input { box-sizing: border-box; width: 100%; min-height: 46px; font-size: 16px; }
+  .btn { min-height: 44px; max-width: 100%; }
+  .pass-field .eye { right: 12px; }
+}

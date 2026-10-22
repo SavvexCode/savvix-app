@@ -134,3 +134,20 @@ input:checked + .slider:before {
     flex-direction: column;
   }
 }
+@media (max-width: 768px) {
+  .privacy-page {
+    width: 100%;
+    padding: .25rem 0 1rem;
+    overflow: visible;
+  }
+
+  .privacy-container { gap: 1rem; }
+  .privacy-title { font-size: 1.45rem; }
+  .privacy-card { padding: 1rem; border-radius: 12px; }
+  .switch-row { gap: .8rem; align-items: center; }
+  .switch-row > span { min-width: 0; overflow-wrap: anywhere; }
+  .data-actions { flex-direction: column; }
+  .data-actions .btn,
+  .privacy-card > .btn { width: 100%; min-height: 44px; }
+  .switch { flex: 0 0 46px; }
+}

@@ -19,7 +19,6 @@
     "dotenv": "^17.2.3",
     "emailjs-com": "^3.2.0",
     "express": "^5.2.1",
-    "firebase": "^12.5.0",
     "framer-motion": "^12.23.24",
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.555.0",

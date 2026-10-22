@@ -92,3 +92,17 @@
     flex-direction: column;
   }
 }
+@media (max-width: 768px) {
+  .delete-page {
+    width: 100%;
+    min-height: 0;
+    padding: .25rem 0 1rem;
+  }
+
+  .delete-container { gap: 1rem; }
+  .danger-title { font-size: 1.45rem; }
+  .delete-card { padding: 1rem; border-radius: 12px; }
+  .danger-input { box-sizing: border-box; width: 100%; min-height: 46px; font-size: 16px; }
+  .row { flex-direction: column; }
+  .row .btn { width: 100%; min-height: 44px; }
+}

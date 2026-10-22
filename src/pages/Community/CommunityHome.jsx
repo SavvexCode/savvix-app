@@ -22,14 +22,22 @@ export default function CommunityHome() {
   const [mediaType, setMediaType] = useState(null);
 
   const [viewer, setViewer] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
 
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    loadPosts();
+    let mounted = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      setCurrentUserId(data?.user?.id || null);
+      loadPosts(data?.user?.id || null);
+    });
+    return () => { mounted = false; };
   }, []);
 
-  async function loadPosts() {
+
+  async function loadPosts(userId = currentUserId) {
     const raw = await getPosts();
     if (!raw) return;
 
@@ -52,13 +60,14 @@ export default function CommunityHome() {
         avatar: profilesMap[p.user_id]?.avatar_url || null,
         upvotes: p.upvotes || 0,
         downvotes: p.downvotes || 0,
-        voted: null,
+        voted: JSON.parse(localStorage.getItem(`savvix_votes_${userId || "guest"}`) || "{}")[p.id] || null,
       }))
     );
   }
 
   async function handlePost() {
     if (!content.trim() && !selectedFile) return;
+    try {
 
     const { data } = await supabase.auth.getUser();
     const user = data?.user;
@@ -84,7 +93,7 @@ export default function CommunityHome() {
       .eq("user_id", user.id)
       .single();
 
-    setPosts([
+    setPosts((prev) => [
       {
         ...newPost,
         username: profile?.username || "user",
@@ -93,13 +102,18 @@ export default function CommunityHome() {
         downvotes: 0,
         voted: null,
       },
-      ...posts,
+      ...prev,
     ]);
 
     resetModal();
+    } catch (error) {
+      console.error("Post failed:", error);
+      alert(error?.message || "Could not publish post. Please try again.");
+    }
   }
 
   function resetModal() {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     setModalOpen(false);
     setContent("");
     setSelectedFile(null);
@@ -139,6 +153,14 @@ export default function CommunityHome() {
         return { ...p, upvotes: up, downvotes: down, voted };
       })
     );
+    const key = `savvix_votes_${currentUserId || "guest"}`;
+    const votes = JSON.parse(localStorage.getItem(key) || "{}");
+    const post = posts.find((item) => item.id === id);
+    if (post) {
+      const next = post.voted === type ? null : type;
+      if (next) votes[id] = next; else delete votes[id];
+      localStorage.setItem(key, JSON.stringify(votes));
+    }
   }
 
   function handleFileChange(e) {
@@ -149,6 +171,7 @@ export default function CommunityHome() {
     else if (f.type.startsWith("video/")) setMediaType("video");
     else if (f.type.startsWith("audio/")) setMediaType("audio");
 
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     setSelectedFile(f);
     setMediaPreview(URL.createObjectURL(f));
   }
@@ -213,8 +236,8 @@ export default function CommunityHome() {
                 <span>{p.downvotes}</span>
               </button>
 
-              <button className="icon">💬</button>
-              <button className="icon">↗</button>
+              <button className="icon" title="Comments" onClick={() => alert("Comments are coming soon.")}>💬</button>
+              <button className="icon" title="Share" onClick={() => navigator.share ? navigator.share({ title: "Savvix post", text: p.content || "Check this out on Savvix" }).catch(() => {}) : navigator.clipboard?.writeText(window.location.origin + "/community")}>↗</button>
 
             </div>
 
