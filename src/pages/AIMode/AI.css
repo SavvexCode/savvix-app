@@ -162,3 +162,77 @@
 /* hide scrollbars */
 ::-webkit-scrollbar { width: 0; height: 0; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
+
+/* Savvix muted, flatter AI chat polish */
+.ai-fullscreen {
+  background: #0b0b0b;
+  color: #eaeaea;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.ai-header-bar {
+  background: #0d0d0d;
+  border-bottom-color: rgba(255,255,255,.06);
+}
+.back-btnz, .ai-header-title { color: #a5b5ad; }
+.ai-header-title { font-weight: 600; }
+.ai-chat-area {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 22px clamp(14px, 4vw, 34px);
+  gap: 16px;
+}
+.ai-msg { width: 100%; }
+.bubble {
+  box-shadow: none !important;
+  max-width: min(78%, 620px);
+  padding: 12px 15px;
+  border: 1px solid rgba(255,255,255,.055);
+  border-radius: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ai-bot .bubble {
+  background: #151515;
+  color: #dedede;
+  border-color: rgba(255,255,255,.06);
+  border-radius: 12px;
+}
+.ai-user .bubble {
+  background: #252a27;
+  color: #e8ece9;
+  border-color: rgba(165,181,173,.13);
+  border-radius: 12px;
+}
+.bubble-typing { width: 72px; background: #151515; }
+.typing-dots span { background: #a5b5ad; }
+.ai-bottom-bar {
+  background: #0d0d0d;
+  border-top-color: rgba(255,255,255,.06);
+  padding: 10px clamp(10px, 3vw, 24px);
+  gap: 9px;
+}
+.ai-input {
+  background: #242424;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 9px;
+  color: #fff;
+  font: inherit;
+  line-height: 1.45;
+}
+.ai-input:focus { border-color: rgba(165,181,173,.45); }
+.ai-input::placeholder { color: #929292; }
+.attach-btn, .mic-btn { color: #a5b5ad; }
+.mic-btn svg polyline { stroke: #a5b5ad; }
+.send-icon-btn svg path { fill: #a5b5ad; }
+.send-icon-btn { display:grid; place-items:center; width:40px; height:40px; border-radius:8px; }
+.send-icon-btn:hover { background:rgba(255,255,255,.06); }
+@media (max-width: 600px) {
+  .ai-fullscreen { width: 100%; }
+  .ai-header-bar { min-height: 54px; height: 54px; }
+  .ai-chat-area { padding: 16px 12px; }
+  .bubble { max-width: 88%; padding: 11px 12px; font-size: .92rem; }
+  .ai-bottom-bar { gap: 6px; padding: 8px; }
+  .attach-btn, .mic-btn { padding: 4px; }
+}

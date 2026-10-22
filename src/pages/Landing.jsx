@@ -1,46 +1,36 @@
-//landing.jsx
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Landing.css";
 import { supabase } from "../lib/supabaseClient";
 
 export default function Landing() {
   const navigate = useNavigate();
-
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  // Remember Me
   const [remember, setRemember] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Auto redirect if remembered
   useEffect(() => {
     const saved = localStorage.getItem("savvixRemember");
     const signedOut = localStorage.getItem("savvixSignedOut");
+    if (saved === "true" && signedOut !== "true") navigate("/home");
+  }, [navigate]);
 
-    if (saved === "true" && signedOut !== "true"){
-      navigate("/home")
-    } 
-  }, []);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async (event) => {
+    event.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-
-      if (remember) {
-        localStorage.setItem("savvixRemember", "true");
-      }
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) throw authError;
+      if (remember) localStorage.setItem("savvixRemember", "true");
+      else localStorage.removeItem("savvixRemember");
       localStorage.removeItem("savvixSignedOut");
-
       navigate("/home");
     } catch {
       setError("Login failed. Check your email or password.");
@@ -49,19 +39,17 @@ export default function Landing() {
     }
   };
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
+  const handleRegister = async (event) => {
+    event.preventDefault();
     setError("");
-
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
-
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) throw error;
+      const { error: authError } = await supabase.auth.signUp({ email, password });
+      if (authError) throw authError;
       navigate("/home");
     } catch {
       setError("Registration failed. Try another email.");
@@ -75,101 +63,81 @@ export default function Landing() {
     navigate("/home");
   };
 
+  const switchMode = (loginMode) => {
+    setIsLogin(loginMode);
+    setError("");
+  };
+
   return (
-    <div className="landing-container">
-      <div className={`glass-card ${isLogin ? "show-login" : "show-signup"}`}>
-        {/* LOGIN FORM */}
-        <form className="form login-form" onSubmit={handleLogin}>
-          <h2>Welcome Back</h2>
-          <p className="subtitle">Login to your Savvix account</p>
+    <main className="landing-page">
+      <section className="landing-story" aria-label="About Savvix">
+        <a className="landing-brand" href="/" aria-label="Savvix home"><span>.</span></a>
+        <div className="story-wordmark" aria-label="Savvix">savvix<span>.</span></div>
+      </section>
 
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+      <section className="landing-auth" aria-label={isLogin ? "Sign in" : "Create an account"}>
+        <a className="auth-mobile-brand" href="/" aria-label="Savvix home">savvix<span>.</span></a>
+        <div className="auth-panel">
+          <div className="auth-heading">
+            <h2>{isLogin ? "Welcome back" : "Join Savvix"}</h2>
+            <p>{isLogin ? "Sign in to continue to your learning space." : "Create an account and find your community."}</p>
+          </div>
 
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="auth-switch" role="tablist" aria-label="Account access">
+            <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? "active" : ""} onClick={() => switchMode(true)}>Sign in</button>
+            <button type="button" role="tab" aria-selected={!isLogin} className={!isLogin ? "active" : ""} onClick={() => switchMode(false)}>Sign up</button>
+          </div>
 
-          {error && <p className="error-text">{error}</p>}
+          <form className="auth-form" onSubmit={isLogin ? handleLogin : handleRegister}>
+            <label htmlFor="savvix-email">Email</label>
+            <input id="savvix-email" type="email" autoComplete="email" placeholder="Email address" value={email} onChange={(event) => setEmail(event.target.value)} required />
 
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Logging in..." : "Login"}
-          </button>
+            <label htmlFor="savvix-password">Password</label>
+            <div className="password-input-wrap">
+              <input id="savvix-password" type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button className="password-visibility-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 8.8 4.5 10 7-.4.9-1.2 2.1-2.4 3.2M6.2 6.2C3.9 7.7 2.5 10 2 12c1.2 2.5 4.8 7 10 7 1.3 0 2.5-.3 3.6-.8" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                )}
+              </button>
+            </div>
 
-          {/* Remember Me — under login */}
-          <label
-            className="savvix-remember">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={() => setRemember(!remember)}
-            />
-            <span className="checkmark"></span>
-            <p className={remember ? "spark-text" : ""}>Remember Me</p>
-          </label>
+            {!isLogin && <>
+              <label htmlFor="savvix-confirm-password">Confirm password</label>
+              <div className="password-input-wrap">
+                <input id="savvix-confirm-password" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" placeholder="Confirm password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+                <button className="password-visibility-toggle" type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirmPassword}>
+                  {showConfirmPassword ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 8.8 4.5 10 7-.4.9-1.2 2.1-2.4 3.2M6.2 6.2C3.9 7.7 2.5 10 2 12c1.2 2.5 4.8 7 10 7 1.3 0 2.5-.3 3.6-.8" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  )}
+                </button>
+              </div>
+            </>}
 
-          <p className="switch-text">
-            Don't have an account?{" "}
-            <span onClick={() => setIsLogin(false)}>Sign up</span>
-          </p>
+            {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <p className="guest-link" onClick={handleContinue}>
-            Continue as Guest
-          </p>
-        </form>
+            {isLogin && <label className="remember-row">
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              <span className="remember-box" aria-hidden="true" />
+              <span>Remember me</span>
+            </label>}
 
-        {/* SIGN UP FORM */}
-        <form className="form signup-form" onSubmit={handleRegister}>
-          <h2>Create Account</h2>
-          <p className="subtitle">
-            Join the future of digital campus innovation
-          </p>
+            <button className="auth-submit" type="submit" disabled={loading}>
+              {loading ? (isLogin ? "Signing in..." : "Creating account...") : (isLogin ? "SIGN IN" : "CREATE ACCOUNT")}
+            </button>
+          </form>
 
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="Confirm Password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
-
-          {error && <p className="error-text">{error}</p>}
-
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Registering..." : "Register"}
-          </button>
-
-          <p className="switch-text">
-            Already have an account?{" "}
-            <span onClick={() => setIsLogin(true)}>Login</span>
-          </p>
-        </form>
-      </div>
-    </div>
+          <div className="auth-bottom">
+            <span>{isLogin ? "New to Savvix?" : "Already have an account?"}</span>
+            <button type="button" onClick={() => switchMode(!isLogin)}>{isLogin ? "Create account" : "Sign in"}</button>
+          </div>
+          {isLogin && <button type="button" className="guest-button" onClick={handleContinue}>Continue as guest</button>}
+        </div>
+      </section>
+    </main>
   );
 }

@@ -233,3 +233,79 @@ textarea {
 .fab{bottom:20px;right:18px}
 .modal-box{border-radius:18px;padding:14px}.modal-actions{flex-direction:column}.modal-actions>*{width:100%}
 }
+
+
+/* Savvix muted, flatter community feed */
+.community {
+  background: #0b0b0b;
+  color: #eaeaea;
+  background-image: none;
+}
+.feed { max-width: 760px; padding-top: 22px; }
+.post {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 18px 8px 20px;
+  margin-bottom: 0;
+  transition: background-color .15s ease;
+}
+.post:hover {
+  transform: none;
+  border-color: rgba(255,255,255,.12);
+  box-shadow: none;
+  background: rgba(255,255,255,.015);
+}
+.avatar { border: 1px solid rgba(255,255,255,.08); }
+.user { color: #e7e7e7; }
+.time { color: #898989; }
+.text { color: #d7d7d7; }
+.actions {
+  border-top: 0;
+  padding-top: 8px;
+  margin-top: 10px;
+}
+.vote {
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: #1b1b1b;
+  color: #b7b7b7;
+  box-shadow: none;
+}
+.vote.fire.active { background: rgba(150,88,62,.18); color: #c78b70; border: 0; box-shadow: none; }
+.vote.ice.active { background: rgba(103,130,160,.18); color: #9bb3ce; border: 0; box-shadow: none; }
+.icon { border-radius: 7px; }
+.icon:hover { background: rgba(255,255,255,.06); }
+.fab {
+  background: #a5b5ad;
+  color: #101210;
+  box-shadow: none;
+}
+.fab:hover { background: #bac7c0; }
+.modal { background: rgba(0,0,0,.72); }
+.glass { backdrop-filter: blur(10px); background: #111; }
+.modal-box {
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.community .modal textarea {
+  background: #1a1a1a;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 7px;
+  color: #eaeaea;
+}
+.primary {
+  background: #a5b5ad;
+  color: #101210;
+  border-radius: 7px;
+}
+@media(max-width:600px) {
+  .feed { padding: 8px 14px 110px; }
+  .post { padding: 15px 2px 17px; border-radius: 0; }
+  .post:hover { background: transparent; }
+}
