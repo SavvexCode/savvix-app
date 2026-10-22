@@ -1,33 +1,40 @@
-import React from "react";
-import { useState } from "react";
+import React, { useState } from "react";
 
-export default function ChatInput({ onSend }) {
+export default function ChatInput({ onSend, onTyping }) {
   const [text, setText] = useState("");
+
+  function handleChange(event) {
+    const value = event.target.value;
+    setText(value);
+    onTyping?.(value.trim().length > 0);
+  }
 
   function handleSend() {
     const value = text.trim();
     if (!value) return;
-
     onSend(value);
     setText("");
+    onTyping?.(false);
   }
 
-  function handleKeyDown(e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
+  function handleKeyDown(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
       handleSend();
     }
   }
 
   return (
-    <div className="input-bar">
+    <form className="input-bar" onSubmit={(event) => { event.preventDefault(); handleSend(); }}>
       <input
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={handleChange}
         onKeyDown={handleKeyDown}
-        placeholder="Message..."
+        placeholder="Message your study buddy…"
+        aria-label="Write a message"
+        autoComplete="off"
       />
-      <button onClick={handleSend}>Send</button>
-    </div>
+      <button type="submit" disabled={!text.trim()} aria-label="Send message">Send <span aria-hidden="true">↗</span></button>
+    </form>
   );
 }

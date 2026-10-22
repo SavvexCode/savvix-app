@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { getPosts, createPost, uploadMedia, deletePost } from "../../lib/Community/posts";
+import CommentsPanel from "./CommentsPanel";
 import "./CommunityHome.css";
 
 function formatTimeAgo(dateString) {
@@ -26,6 +27,7 @@ export default function CommunityHome() {
 
   const fileInputRef = useRef(null);
   const [deletingPostId, setDeletingPostId] = useState(null);
+  const [discussionPost, setDiscussionPost] = useState(null);
 
   async function handleDeletePost(post) {
     if (post.user_id !== currentUserId) return;
@@ -70,7 +72,7 @@ export default function CommunityHome() {
     let profilesMap = {};
     if (ids.length) {
       const { data } = await supabase
-        .from("profiles")
+        .from("public_profiles")
         .select("user_id, username, avatar_url")
         .in("user_id", ids);
 
@@ -109,7 +111,7 @@ export default function CommunityHome() {
     });
 
     const { data: profile } = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("username, avatar_url")
       .eq("user_id", user.id)
       .single();
@@ -226,7 +228,7 @@ export default function CommunityHome() {
             )}
 
             <div className="actions">
-              <button className="icon comment-action" title="Comments" onClick={() => alert("Comments are coming soon.")}>
+              <button type="button" className="icon comment-action" title="Open discussion" aria-label="Open discussion" onClick={() => setDiscussionPost(p)}>
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" />
                   <path d="M8 11h8M8 14h5" />
@@ -244,6 +246,10 @@ export default function CommunityHome() {
           </div>
         ))}
       </div>
+
+      {discussionPost && (
+        <CommentsPanel post={discussionPost} currentUserId={currentUserId} onClose={() => setDiscussionPost(null)} />
+      )}
 
       {viewer && (
         <div className="viewer" onClick={() => setViewer(null)}>

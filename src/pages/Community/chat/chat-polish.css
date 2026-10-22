@@ -1,0 +1,44 @@
+/* Savvix community chat — quiet charcoal surfaces, sage accents, mobile-first spacing. */
+.chat-page { background:#101411; color:#e7ece8; font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif; }
+.chat-page > .sidebar { background:#141915; border-right:1px solid #28312b; }
+.chat-page .sidebar-header { padding:20px 18px; color:#e7ece8; font-size:18px; letter-spacing:-.035em; border-bottom:1px solid #28312b; }
+.chat-page .chat-list { padding:8px; }
+.chat-page .chat-item { display:flex; align-items:center; gap:12px; margin:3px 0; padding:11px 12px; border:1px solid transparent; border-radius:13px; transition:background .18s,border-color .18s; }
+.chat-page .chat-item:hover,.chat-page .chat-item:focus-visible { background:#1d251f; border-color:#303c33; outline:none; }
+.chat-page .avatar { width:42px; height:42px; display:grid; place-items:center; background:#27342b; border:1px solid #39483d; color:#dce8de; }
+.chat-page .chat-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.chat-page .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#e8eee9; font-size:13px; font-weight:650; }
+.chat-page .preview { color:#89978d; font-size:11px; }
+.chat-page .chat-area { background:radial-gradient(ellipse at 50% -10%,rgba(120,151,126,.09),transparent 55%),#101411; min-width:0; }
+.chat-page .chat-header { min-height:72px; padding:14px 20px; background:rgba(20,25,21,.94); border-bottom:1px solid #28312b; }
+.chat-page .chat-title { color:#edf2ee; font-weight:650; letter-spacing:-.02em; }
+.chat-page .messages { padding:22px clamp(14px,3vw,30px) 20px; gap:10px; scroll-behavior:smooth; }
+.chat-page .bubble { max-width:min(76%,600px); padding:11px 15px; font-size:13px; line-height:1.55; border-radius:17px; overflow-wrap:anywhere; }
+.chat-page .bubble.me { background:linear-gradient(135deg,#a7bca9,#829d87); color:#101711; border:1px solid rgba(225,238,226,.22); border-bottom-right-radius:5px; box-shadow:0 6px 20px rgba(0,0,0,.13); }
+.chat-page .bubble.them { background:#202822; border:1px solid #303b33; color:#e2e9e3; border-bottom-left-radius:5px; }
+.chat-page .input-bar { position:relative; inset:auto; flex-shrink:0; margin:0 16px max(14px,env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; padding:8px; background:#1a211c; border:1px solid #354137; border-radius:16px; box-shadow:0 10px 35px rgba(0,0,0,.2); }
+.chat-page .input-bar input { min-width:0; padding:12px 13px; color:#edf2ee; font-size:14px; }
+.chat-page .input-bar input::placeholder { color:#829087; }
+.chat-page .input-bar button { min-height:42px; padding:0 16px; background:#a8bdaa; color:#101711; border-radius:11px; font-size:12px; font-weight:750; }
+.chat-page .input-bar button:disabled { opacity:.45; cursor:not-allowed; }
+.chat-page .input-bar button:hover:not(:disabled) { transform:translateY(-1px); background:#c0d0c1; }
+.chat-page .empty { padding:30px; color:#9aa69c; }
+.chat-page .empty strong { color:#e6ede7; font-size:18px; letter-spacing:-.03em; }
+.chat-page .empty span { font-size:12px; }
+.chat-page .typing-indicator { display:flex; align-items:center; gap:9px; flex-shrink:0; padding:0 26px 12px; color:#9caca0; font-size:11px; }
+.typing-dots { display:inline-flex; align-items:center; gap:3px; height:14px; padding:0 2px; }
+.typing-dots i { display:block; width:5px; height:5px; border-radius:50%; background:#a8bdaa; animation:savvixTyping 1s infinite ease-in-out; }
+.typing-dots i:nth-child(2) { animation-delay:.14s; }
+.typing-dots i:nth-child(3) { animation-delay:.28s; }
+@keyframes savvixTyping { 0%,60%,100% { opacity:.38; transform:translateY(0); } 30% { opacity:1; transform:translateY(-3px); } }
+@media(max-width:768px) {
+  .chat-page > .sidebar { border-right:0; }
+  .chat-page .sidebar-header { padding:18px 17px; }
+  .chat-page .chat-header { min-height:64px; padding:12px 14px; }
+  .chat-page .messages { padding:16px 13px 12px; gap:9px; }
+  .chat-page .bubble { max-width:88%; padding:10px 13px; font-size:13px; }
+  .chat-page .input-bar { margin:0 10px max(10px,env(safe-area-inset-bottom)); gap:6px; }
+  .chat-page .input-bar button { padding:0 12px; }
+  .chat-page .typing-indicator { padding:0 17px 10px; }
+}
+@media(prefers-reduced-motion:reduce) { .typing-dots i { animation:none; opacity:.8; } }

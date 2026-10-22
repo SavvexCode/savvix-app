@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./Chat.css";
+import "./chat-polish.css";
 
 import ChatHeader from "./ChatHeader";
 import ChatMessages from "./ChatMessages";
@@ -17,6 +18,9 @@ export default function Chat() {
   const [messages, setMessages] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [error, setError] = useState("");
+  const [remoteTyping, setRemoteTyping] = useState(false);
+  const realtimeChannelRef = useRef(null);
+  const typingTimerRef = useRef(null);
 
   useEffect(() => {
     let mounted = true;
@@ -52,7 +56,7 @@ export default function Chat() {
     setLoadingUsers(true);
     setError("");
     const { data, error: fetchError } = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("user_id, username, display_name, avatar_url")
       .neq("user_id", currentUser.id)
       .order("display_name", { ascending: true });
@@ -150,9 +154,18 @@ export default function Chat() {
     }
 
     loadMessages();
+    setRemoteTyping(false);
 
     const channel = supabase
-      .channel("conversation:" + conversationId)
+      .channel("conversation:" + conversationId, { config: { private: true, broadcast: { self: false } } })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        setRemoteTyping(Boolean(payload.typing));
+        if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+        if (payload.typing) {
+          typingTimerRef.current = setTimeout(() => setRemoteTyping(false), 2200);
+        }
+      })
       .on(
         "postgres_changes",
         {
@@ -171,6 +184,7 @@ export default function Chat() {
         }
       )
       .subscribe((status) => {
+        if (status === "SUBSCRIBED") realtimeChannelRef.current = channel;
         if (status !== "SUBSCRIBED") {
           console.warn("Chat realtime status:", status);
         }
@@ -178,6 +192,8 @@ export default function Chat() {
 
     return () => {
       cancelled = true;
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      realtimeChannelRef.current = null;
       supabase.removeChannel(channel);
     };
   }, [activeChat?.conversation_id, currentUser]);
@@ -191,7 +207,16 @@ export default function Chat() {
     };
   }
 
+  function handleTyping(value) {
+    if (!activeChat || !currentUser || !realtimeChannelRef.current) return;
+    realtimeChannelRef.current.send({
+      type: "broadcast", event: "typing",
+      payload: { senderId: currentUser.id, typing: Boolean(value) },
+    });
+  }
+
   async function handleSendMessage(text) {
+    handleTyping(false);
     const content = text.trim();
     if (!content || !activeChat?.conversation_id || !currentUser) return;
 
@@ -271,7 +296,8 @@ export default function Chat() {
           <>
             <ChatHeader chat={activeChat} onBack={closeChat} />
             <ChatMessages messages={messages} />
-            <ChatInput onSend={handleSendMessage} />
+            {remoteTyping && <div className="typing-indicator" role="status" aria-live="polite"><span className="typing-dots"><i /><i /><i /></span><span>{activeChat.display_name || activeChat.username || "Student"} is typing</span></div>}
+            <ChatInput onSend={handleSendMessage} onTyping={handleTyping} />
           </>
         ) : (
           <div className="empty">
