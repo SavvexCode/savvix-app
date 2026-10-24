@@ -690,7 +690,8 @@ app.post("/api/admin/moltbook/automation/stop", verifyMoltbookAdmin, (_req, res)
   addMoltbookAudit("disabled", "Stopped by an authenticated admin.");
   return res.json({ ok: true, enabled: false, message: "Autonomous commenting stopped immediately." });
 });
-\n// -------------------- Serve static react app if present --------------------
+
+// -------------------- Serve static react app if present --------------------
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distPath = path.join(__dirname, "dist");
