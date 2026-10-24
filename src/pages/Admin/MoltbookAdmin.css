@@ -128,3 +128,19 @@
   .mb-workspace-grid { grid-template-columns: 1fr; }
   .mb-publish-button { width: 100%; min-height: 46px; }
 }
+
+
+/* Keep the private control room independently scrollable on mobile and desktop,
+   even when the app shell/root uses a fixed 100% height. */
+.moltbook-admin {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.moltbook-admin > * {
+  flex-shrink: 0;
+}
