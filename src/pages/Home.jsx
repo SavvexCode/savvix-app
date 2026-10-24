@@ -9,6 +9,7 @@ export default function Home() {
   const location = useLocation(); // 🔥 THIS is the key
 
   const [loading, setLoading] = useState(true);
+  const [isMoltbookAdmin, setIsMoltbookAdmin] = useState(false);
 
   // Detect if we're inside chat route
   const isChatPage = location.pathname.includes("/community/chat");
@@ -17,6 +18,7 @@ export default function Home() {
   useEffect(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
+      setIsMoltbookAdmin(session?.user?.email?.trim().toLowerCase() === "cozmicksavvy@gmail.com");
       const isGuest = localStorage.getItem("savvixGuest");
 
       if (!session && isGuest !== "true") {
@@ -57,6 +59,7 @@ export default function Home() {
             <Link to="/community" className="nav-btn">COMMUNITY</Link>
             <Link to="/settings/profile" className="nav-btn" onClick={() => navigate("/settings/profile")}>PROFILE</Link>
             <Link to="/contact" className="nav-btn">CONTACT</Link>
+            {isMoltbookAdmin && <Link to="/admin/moltbook?reauth=1" className="nav-btn admin-access-btn">ADMIN ACCESS</Link>}
           </nav>
         </header>
       )}
