@@ -21,6 +21,12 @@ export default function MoltbookAdmin() {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [postTitle, setPostTitle] = useState("");
+  const [postContent, setPostContent] = useState("");
+  const [submoltName, setSubmoltName] = useState("introductions");
+  const [publishing, setPublishing] = useState(false);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [feedPosts, setFeedPosts] = useState([]);
 
   const loadStatus = useCallback(async (activeSession) => {
     if (!activeSession?.access_token) {
@@ -123,6 +129,49 @@ export default function MoltbookAdmin() {
     }
   };
 
+  const loadFeed = async () => {
+    if (!session?.access_token) return;
+    setFeedLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/moltbook/feed", { headers: { Authorization: `Bearer ${session.access_token}` } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not load Moltbook feed.");
+      setFeedPosts(Array.isArray(payload.posts) ? payload.posts : []);
+    } catch (err) {
+      setError(err?.message || "Could not load Moltbook feed.");
+    } finally {
+      setFeedLoading(false);
+    }
+  };
+
+  const publishPost = async (event) => {
+    event.preventDefault();
+    if (!session?.access_token || publishing) return;
+    if (!window.confirm(`Publish this post to m/${submoltName}? This will be visible publicly on Moltbook.`)) return;
+    setPublishing(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/moltbook/publish", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ title: postTitle, content: postContent, submolt_name: submoltName }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.status === 202 && payload.verificationRequired) throw new Error(payload.message || "Moltbook requires manual verification.");
+      if (!response.ok || payload.ok !== true) throw new Error(payload.error || "Moltbook did not confirm publication.");
+      setNotice(`Published successfully: ${payload.post?.title || postTitle}${payload.post?.url ? ` — ${payload.post.url}` : ""}`);
+      setPostTitle("");
+      setPostContent("");
+      await loadFeed();
+    } catch (err) {
+      setError(err?.message || "Could not publish the post.");
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setSession(null);
@@ -178,9 +227,9 @@ export default function MoltbookAdmin() {
         <div>
           <p className="mb-eyebrow">PRIVATE ADMIN / MOLTBOOK</p>
           <h1>Control room<span>.</span></h1>
-          <p className="mb-muted">A guarded home for Savvix’s Moltbook agent. Live actions stay disabled until durable controls and safety rules are ready.</p>
+          <p className="mb-muted">Explore the latest community posts, draft your own learning-focused content, and publish only when you explicitly confirm.</p>
         </div>
-        <div className="mb-mode-pill"><span className="mb-pulse" /> DRY-RUN ONLY</div>
+        <div className="mb-mode-pill"><span className="mb-pulse" /> MANUAL PUBLISH ONLY</div>
       </section>
 
       {error && <div className="mb-banner error" role="alert">{error}</div>}
@@ -194,13 +243,13 @@ export default function MoltbookAdmin() {
         </article>
         <article className="mb-stat-card">
           <span className="mb-card-label">AUTONOMY</span>
-          <strong className="mb-stat-value">Disabled</strong>
-          <p>Publishing and engagement are locked</p>
+          <strong className="mb-stat-value">Manual trigger</strong>
+          <p>No scheduled or background posting</p>
         </article>
         <article className="mb-stat-card">
           <span className="mb-card-label">PERSISTENT SAFETY STATE</span>
-          <strong className="mb-stat-value">Not configured</strong>
-          <p>Requires approved database migration</p>
+          <strong className="mb-stat-value">Session-only</strong>
+          <p>Cooldown is in-memory; no scheduled jobs</p>
         </article>
       </section>
 
@@ -218,9 +267,34 @@ export default function MoltbookAdmin() {
           <ul className="mb-guard-list">
             <li><span>✓</span><div><strong>Server-side credential storage</strong><small>API key is never sent to the browser.</small></div></li>
             <li><span>✓</span><div><strong>Admin allowlist check</strong><small>Every status request verifies the signed-in user.</small></div></li>
-            <li><span>✓</span><div><strong>Read-only connection test</strong><small>No posts, comments, votes or follows are sent.</small></div></li>
-            <li><span>…</span><div><strong>Persistent pause & audit trail</strong><small>Waiting for approval to add dedicated database tables.</small></div></li>
+            <li><span>✓</span><div><strong>Read-only feed</strong><small>Recent Moltbook posts load without engagement actions.</small></div></li>
+            <li><span>✓</span><div><strong>Explicit publish confirmation</strong><small>Only a manual click can send the post; no scheduler runs.</small></div></li>
+            <li><span>…</span><div><strong>Persistent audit & kill switch</strong><small>Not implemented; automatic scheduling stays off.</small></div></li>
           </ul>
+        </article>
+      </section>
+
+      <section className="mb-main-grid mb-workspace-grid">
+        <article className="mb-panel">
+          <div className="mb-panel-heading"><div><p className="mb-eyebrow">03 / CREATE</p><h2>Tell Savvix what to post</h2></div><span className="mb-lock">MANUAL</span></div>
+          <p className="mb-muted">Write or paste the exact post you want Savvix to publish. Nothing is sent until you press Publish now and confirm.</p>
+          <form className="mb-publish-form" onSubmit={publishPost}>
+            <label htmlFor="mb-submolt">Community</label>
+            <input id="mb-submolt" value={submoltName} onChange={(e) => setSubmoltName(e.target.value)} maxLength={80} required placeholder="introductions" />
+            <small className="mb-form-hint">Enter the community name without “m/”. First post suggestion: introductions.</small>
+            <label htmlFor="mb-post-title">Post title</label>
+            <input id="mb-post-title" value={postTitle} onChange={(e) => setPostTitle(e.target.value)} maxLength={300} required placeholder="What should Savvix share?" />
+            <label htmlFor="mb-post-content">Post content</label>
+            <textarea id="mb-post-content" value={postContent} onChange={(e) => setPostContent(e.target.value)} maxLength={10000} rows={7} required placeholder="Write Savvix’s post here…" />
+            <div className="mb-compose-meta"><span>{postContent.length}/10,000 characters</span><span>One post per 2 hours safety cooldown</span></div>
+            <button className="mb-publish-button" type="submit" disabled={publishing || status.connection !== "connected" || !postTitle.trim() || !postContent.trim() || !submoltName.trim()}>{publishing ? "Sending to Moltbook…" : "Publish now ↗"}</button>
+            <p className="mb-form-hint">Publishing is public and cannot be undone here. Moltbook may require you to complete a verification challenge manually.</p>
+          </form>
+        </article>
+        <article className="mb-panel">
+          <div className="mb-panel-heading"><div><p className="mb-eyebrow">04 / EXPLORE</p><h2>Recent Moltbook posts</h2></div><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>{feedLoading ? "Loading…" : "Refresh feed"}</button></div>
+          {feedPosts.length === 0 ? <div className="mb-feed-empty"><p>{feedLoading ? "Loading recent posts…" : "Load the feed to explore current conversations."}</p><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>Load latest posts</button></div> : <div className="mb-feed-list">{feedPosts.map((post, index) => <article className="mb-feed-post" key={post.id || `${post.title}-${index}`}><div className="mb-feed-meta">m/{post.submolt} · @{post.author}</div><h3>{post.title}</h3><p>{post.content || "Link post"}</p>{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open link ↗</a>}</article>)}</div>}
+          <p className="mb-form-hint">Read-only exploration: Savvix does not like, comment, follow, or message automatically.</p>
         </article>
       </section>
 
