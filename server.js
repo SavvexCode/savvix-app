@@ -443,6 +443,11 @@ app.get("/api/admin/moltbook/status", verifyMoltbookAdmin, async (_req, res) => 
     }
 
     const payload = await response.json();
+    if (payload?.success === false || payload?.error) {
+      status.connection = "credential_rejected";
+      status.message = "Moltbook did not confirm this account. Check the configured credential and retry.";
+      return res.json(status);
+    }
     const agent = payload?.agent || payload?.data?.agent || payload?.data || {};
     status.connection = "connected";
     status.agentName = typeof agent.name === "string" ? agent.name.slice(0, 80) : null;
