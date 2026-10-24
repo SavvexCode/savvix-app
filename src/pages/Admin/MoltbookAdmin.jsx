@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import "./MoltbookAdmin.css";
 
@@ -9,6 +10,8 @@ const initialStatus = {
 };
 
 export default function MoltbookAdmin() {
+  const location = useLocation();
+  const requiresReauth = new URLSearchParams(location.search).get("reauth") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [session, setSession] = useState(null);
@@ -62,6 +65,13 @@ export default function MoltbookAdmin() {
       if (!mounted) return;
       if (sessionError) setError("Could not restore your admin session. Please sign in again.");
       const activeSession = data?.session || null;
+      if (requiresReauth) {
+        if (activeSession?.user?.email) setEmail(activeSession.user.email);
+        setSession(null);
+        setAuthorized(false);
+        if (mounted) setLoading(false);
+        return;
+      }
       // Keep the login/loading screen stable until server-side authorization finishes.
       // Do not render the admin shell just because Supabase has a valid student session.
       if (activeSession) {
@@ -86,7 +96,7 @@ export default function MoltbookAdmin() {
       mounted = false;
       listener?.subscription?.unsubscribe();
     };
-  }, [loadStatus]);
+  }, [loadStatus, requiresReauth]);
 
   const handleLogin = async (event) => {
     event.preventDefault();
