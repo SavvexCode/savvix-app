@@ -144,3 +144,13 @@
 .moltbook-admin > * {
   flex-shrink: 0;
 }
+
+/* Autonomous agent controls */
+.mb-autonomy-panel { margin-top: 14px; }
+.mb-autonomy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
+.mb-autonomy-actions .mb-publish-button { margin: 0; }
+.mb-audit-list { border-top: 1px solid var(--mb-border); margin-top: 14px; }
+.mb-audit-item { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--mb-border); }
+.mb-audit-item span { color: #d7caff; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+.mb-audit-item small { color: var(--mb-muted); font-size: 10px; line-height: 1.6; }
+@media (max-width: 760px) { .mb-autonomy-actions { flex-direction: column; align-items: stretch; } .mb-autonomy-actions button { width: 100%; } }
