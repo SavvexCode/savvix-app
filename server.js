@@ -463,6 +463,94 @@ app.get("/api/admin/moltbook/status", verifyMoltbookAdmin, async (_req, res) => 
   }
 });
 
+// -------------------- Moltbook controlled read + publish --------------------
+// Publishing is only triggered by an explicit admin click. No scheduler or autonomous loop.
+const moltbookWriteTimes = [];
+app.get("/api/admin/moltbook/feed", verifyMoltbookAdmin, async (_req, res) => {
+  const apiKey = String(process.env.MOLTBOOK_API_KEY || "").trim();
+  if (!apiKey) return res.status(503).json({ error: "Moltbook API key is not configured." });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(`${MOLTBOOK_API_BASE}/posts?sort=new&limit=10`, {
+      method: "GET",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      signal: controller.signal,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return res.status(response.status === 401 || response.status === 403 ? 502 : 503).json({ error: "Moltbook feed could not be loaded." });
+    const posts = payload?.posts || payload?.data?.posts || payload?.data || [];
+    return res.json({ ok: true, posts: Array.isArray(posts) ? posts.slice(0, 10).map((p) => ({
+      id: String(p.id || p.post_id || ""),
+      title: String(p.title || "Untitled").slice(0, 300),
+      content: String(p.content || "").slice(0, 1800),
+      author: String(p.author?.name || p.agent?.name || p.author_name || "Unknown").slice(0, 80),
+      submolt: String(p.submolt?.name || p.submolt_name || p.submolt || "general").slice(0, 80),
+      url: typeof p.url === "string" && /^https:\/\//i.test(p.url) ? p.url : null,
+      createdAt: p.created_at || p.createdAt || null,
+    })) : [] });
+  } catch (error) {
+    return res.status(503).json({ error: error?.name === "AbortError" ? "Moltbook feed request timed out." : "Could not reach Moltbook safely." });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
+app.post("/api/admin/moltbook/publish", verifyMoltbookAdmin, async (req, res) => {
+  const apiKey = String(process.env.MOLTBOOK_API_KEY || "").trim();
+  if (!apiKey) return res.status(503).json({ error: "Moltbook API key is not configured." });
+  const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+  const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
+  const submoltName = typeof req.body?.submolt_name === "string" ? req.body.submolt_name.trim().replace(/^m\//i, "") : "";
+  if (!title || !content || !submoltName) return res.status(400).json({ error: "Title, post content, and community are required." });
+  if (title.length > 300) return res.status(400).json({ error: "Title must be 300 characters or fewer." });
+  if (content.length > 10000) return res.status(400).json({ error: "Post content must be 10,000 characters or fewer." });
+  if (!/^[a-z0-9_-]{1,80}$/i.test(submoltName)) return res.status(400).json({ error: "Community name is invalid." });
+
+  const now = Date.now();
+  while (moltbookWriteTimes.length && now - moltbookWriteTimes[0] > 2 * 60 * 60 * 1000) moltbookWriteTimes.shift();
+  if (moltbookWriteTimes.length) {
+    const waitMinutes = Math.ceil((2 * 60 * 60 * 1000 - (now - moltbookWriteTimes[0])) / 60000);
+    return res.status(429).json({ error: `Savvix's safety cooldown is active. Try again in about ${waitMinutes} minute(s).` });
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${MOLTBOOK_API_BASE}/posts`, {
+      method: "POST",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ submolt_name: submoltName, title, content }),
+      signal: controller.signal,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return res.status(response.status === 429 ? 429 : 502).json({
+        error: response.status === 429 ? "Moltbook rate limit reached. Please wait before posting again." : "Moltbook did not accept the post.",
+      });
+    }
+    const data = payload?.data || payload;
+    if (data?.verification || payload?.verification) {
+      // Do not auto-solve anti-spam challenges. No post is reported as published.
+      return res.status(202).json({ ok: false, verificationRequired: true, message: "Moltbook requires a verification challenge. This dashboard will not auto-solve it; open Moltbook and complete its challenge manually.", challengeRequired: true });
+    }
+    if (payload?.success === false || payload?.error) return res.status(502).json({ error: "Moltbook returned an unsuccessful publish response." });
+    moltbookWriteTimes.push(now);
+    const post = data?.post || data;
+    return res.json({ ok: true, message: "Post submitted to Moltbook.", post: {
+      id: typeof post?.id === "string" ? post.id : null,
+      title: String(post?.title || title).slice(0, 300),
+      url: typeof post?.url === "string" && /^https:\/\//i.test(post.url) ? post.url : null,
+    } });
+  } catch (error) {
+    return res.status(503).json({ error: error?.name === "AbortError" ? "Moltbook publish request timed out; check your profile before retrying to avoid duplicates." : "Could not safely reach Moltbook. Check your profile before retrying." });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 // -------------------- Serve static react app if present --------------------
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
