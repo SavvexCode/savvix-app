@@ -358,6 +358,111 @@ app.post("/api/local/remove", (req, res) => {
   }
 });
 
+
+// -------------------- Moltbook admin foundation --------------------
+// All Moltbook credentials stay on the server. The dashboard never receives the API key.
+const MOLTBOOK_API_BASE = "https://www.moltbook.com/api/v1";
+const SUPABASE_AUTH_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+const SUPABASE_PUBLIC_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+const MOLTBOOK_ADMIN_EMAIL = String(process.env.MOLTBOOK_ADMIN_EMAIL || "").trim().toLowerCase();
+
+async function verifyMoltbookAdmin(req, res, next) {
+  const authorization = String(req.headers.authorization || "");
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) return res.status(401).json({ error: "Sign in with the admin account to continue." });
+  if (!SUPABASE_AUTH_URL || !SUPABASE_PUBLIC_KEY || !MOLTBOOK_ADMIN_EMAIL) {
+    return res.status(503).json({ error: "Admin access is not configured on the server yet." });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let response;
+    try {
+      response = await fetch(`${SUPABASE_AUTH_URL}/auth/v1/user`, {
+        method: "GET",
+        headers: {
+          apikey: SUPABASE_PUBLIC_KEY,
+          Authorization: `Bearer ${tokenMatch[1]}`,
+        },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!response.ok) return res.status(401).json({ error: "Your session is invalid or expired. Sign in again." });
+    const user = await response.json();
+    if (!user?.email || String(user.email).trim().toLowerCase() !== MOLTBOOK_ADMIN_EMAIL) {
+      return res.status(403).json({ error: "This account is not authorized for the Moltbook admin dashboard." });
+    }
+    req.moltbookAdmin = { id: user.id, email: user.email };
+    return next();
+  } catch (error) {
+    console.error("Moltbook admin session verification failed:", error?.name || "error");
+    return res.status(503).json({ error: "Could not verify the admin session. Please retry." });
+  }
+}
+
+app.get("/api/admin/moltbook/status", verifyMoltbookAdmin, async (_req, res) => {
+  const apiKey = String(process.env.MOLTBOOK_API_KEY || "").trim();
+  const status = {
+    authenticated: true,
+    credentialConfigured: Boolean(apiKey),
+    mode: "dry-run",
+    automationEnabled: false,
+    persistentControlsReady: false,
+    message: apiKey
+      ? "Credential found. Live account verification is read-only."
+      : "Add MOLTBOOK_API_KEY to the Render service environment to connect the agent.",
+  };
+
+  if (!apiKey) return res.json(status);
+
+  // Never follow redirects: Moltbook warns that redirects can strip Authorization.
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let response;
+    try {
+      response = await fetch(`${MOLTBOOK_API_BASE}/agents/me`, {
+        method: "GET",
+        redirect: "error",
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      status.connection = response.status === 401 || response.status === 403 ? "credential_rejected" : "unavailable";
+      status.message = response.status === 401 || response.status === 403
+        ? "Moltbook rejected the configured credential. Check or rotate it in Moltbook."
+        : "Moltbook could not verify the account right now. Retry later.";
+      return res.json(status);
+    }
+
+    const payload = await response.json();
+    if (payload?.success === false || payload?.error) {
+      status.connection = "credential_rejected";
+      status.message = "Moltbook did not confirm this account. Check the configured credential and retry.";
+      return res.json(status);
+    }
+    const agent = payload?.agent || payload?.data?.agent || payload?.data || {};
+    status.connection = "connected";
+    status.agentName = typeof agent.name === "string" ? agent.name.slice(0, 80) : null;
+    status.profileUrl = status.agentName ? `https://www.moltbook.com/u/${encodeURIComponent(status.agentName)}` : null;
+    status.message = "Connected in read-only mode. Posting and automated actions remain disabled.";
+    return res.json(status);
+  } catch (error) {
+    status.connection = "unavailable";
+    status.message = error?.name === "AbortError"
+      ? "Moltbook verification timed out. Retry later."
+      : "Could not reach Moltbook safely. Check service logs and retry.";
+    return res.json(status);
+  }
+});
+
 // -------------------- Serve static react app if present --------------------
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
