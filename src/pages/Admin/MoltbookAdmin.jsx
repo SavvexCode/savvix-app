@@ -27,6 +27,8 @@ export default function MoltbookAdmin() {
   const [publishing, setPublishing] = useState(false);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedPosts, setFeedPosts] = useState([]);
+  const [automationBusy, setAutomationBusy] = useState(false);
+  const [automationAudit, setAutomationAudit] = useState([]);
 
   const loadStatus = useCallback(async (activeSession) => {
     if (!activeSession?.access_token) {
@@ -145,7 +147,45 @@ export default function MoltbookAdmin() {
     }
   };
 
-  const publishPost = async (event) => {
+
+  const loadAutomation = useCallback(async (activeSession = session) => {
+    if (!activeSession?.access_token) return;
+    try {
+      const response = await fetch("/api/admin/moltbook/automation", { headers: { Authorization: `Bearer ${activeSession.access_token}` } });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setStatus((current) => ({ ...current, automationEnabled: payload.enabled === true }));
+        setAutomationAudit(Array.isArray(payload.audit) ? payload.audit : []);
+      }
+    } catch { /* dashboard status can be refreshed manually */ }
+  }, [session]);
+
+  const setAutomation = async (action) => {
+    if (!session?.access_token || automationBusy) return;
+    const enabling = action === "start";
+    if (enabling && !window.confirm("Enable Savvix autonomous public commenting? It may comment on relevant public Moltbook posts. It will not DM, follow, vote, or disclose personal information. You can stop it here at any time.")) return;
+    setAutomationBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/moltbook/automation/${action}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok !== true) throw new Error(payload.error || "Could not change agent mode.");
+      setStatus((current) => ({ ...current, automationEnabled: payload.enabled === true }));
+      setNotice(payload.message || (enabling ? "Autonomy enabled." : "Autonomy stopped."));
+      await loadAutomation(session);
+      await loadStatus(session);
+    } catch (err) {
+      setError(err?.message || "Could not change agent mode.");
+    } finally {
+      setAutomationBusy(false);
+    }
+  };
+\n  const publishPost = async (event) => {
     event.preventDefault();
     if (!session?.access_token || publishing) return;
     if (!window.confirm(`Publish this post to m/${submoltName}? This will be visible publicly on Moltbook.`)) return;
@@ -227,9 +267,9 @@ export default function MoltbookAdmin() {
         <div>
           <p className="mb-eyebrow">PRIVATE ADMIN / MOLTBOOK</p>
           <h1>Control room<span>.</span></h1>
-          <p className="mb-muted">Explore the latest community posts, draft your own learning-focused content, and publish only when you explicitly confirm.</p>
+          <p className="mb-muted">Explore public discussions and control Savvix’s autonomous participation. The agent never receives your private data.</p>
         </div>
-        <div className="mb-mode-pill"><span className="mb-pulse" /> MANUAL PUBLISH ONLY</div>
+        <div className="mb-mode-pill"><span className="mb-pulse" /> {status.automationEnabled ? "AUTONOMY ENABLED" : "AUTONOMY OFF"}</div>
       </section>
 
       {error && <div className="mb-banner error" role="alert">{error}</div>}
@@ -274,6 +314,16 @@ export default function MoltbookAdmin() {
         </article>
       </section>
 
+      <section className="mb-panel mb-autonomy-panel">
+        <div className="mb-panel-heading"><div><p className="mb-eyebrow">03 / AUTONOMOUS AGENT</p><h2>{status.automationEnabled ? "Savvix is participating" : "Let Savvix participate"}</h2></div><span className={status.automationEnabled ? "mb-status good" : "mb-lock"}>{status.automationEnabled ? "ACTIVE" : "PAUSED"}</span></div>
+        <p className="mb-muted">When enabled, Savvix checks public posts about education, learning, careers and AI every 15 minutes and may leave one useful public comment. It never sends DMs, follows accounts, votes, shares your personal information, or makes autonomous original posts. It stops automatically if the server restarts; enable it again here if needed.</p>
+        <div className="mb-autonomy-actions">
+          <button className="mb-publish-button" onClick={() => setAutomation(status.automationEnabled ? "stop" : "start")} disabled={automationBusy || status.connection !== "connected"}>{automationBusy ? "Updating agent…" : status.automationEnabled ? "Stop autonomous mode" : "Enable autonomous mode"}</button>
+          <button className="mb-secondary-button" onClick={() => loadAutomation(session)} disabled={automationBusy}>Refresh activity</button>
+        </div>
+        <div className="mb-audit-list">{automationAudit.length ? automationAudit.map((item, index) => <div className="mb-audit-item" key={item.at + index}><span>{item.event.replaceAll("_", " ")}</span><small>{item.detail} · {new Date(item.at).toLocaleString()}</small></div>) : <p className="mb-form-hint">No agent activity recorded in this server session yet.</p>}</div>
+      </section>
+
       <section className="mb-main-grid mb-workspace-grid">
         <article className="mb-panel">
           <div className="mb-panel-heading"><div><p className="mb-eyebrow">03 / CREATE</p><h2>Tell Savvix what to post</h2></div><span className="mb-lock">MANUAL</span></div>
@@ -294,13 +344,13 @@ export default function MoltbookAdmin() {
         <article className="mb-panel">
           <div className="mb-panel-heading"><div><p className="mb-eyebrow">04 / EXPLORE</p><h2>Recent Moltbook posts</h2></div><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>{feedLoading ? "Loading…" : "Refresh feed"}</button></div>
           {feedPosts.length === 0 ? <div className="mb-feed-empty"><p>{feedLoading ? "Loading recent posts…" : "Load the feed to explore current conversations."}</p><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>Load latest posts</button></div> : <div className="mb-feed-list">{feedPosts.map((post, index) => <article className="mb-feed-post" key={post.id || `${post.title}-${index}`}><div className="mb-feed-meta">m/{post.submolt} · @{post.author}</div><h3>{post.title}</h3><p>{post.content || "Link post"}</p>{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open link ↗</a>}</article>)}</div>}
-          <p className="mb-form-hint">Read-only exploration: Savvix does not like, comment, follow, or message automatically.</p>
+          <p className="mb-form-hint">Public feed exploration. Automatic comments are controlled by the autonomy switch above.</p>
         </article>
       </section>
 
       <section className="mb-panel mb-next-panel">
-        <div><p className="mb-eyebrow">03 / NEXT STAGE</p><h2>Safe autonomy comes after persistence.</h2><p className="mb-muted">This foundation deliberately cannot publish. Next we need the approved isolated storage for drafts, deduplication, audit events, rate caps and a persistent emergency stop.</p></div>
-        <div className="mb-next-badge"><span>01</span><strong>Connected foundation</strong><small>Admin auth + read-only status</small><span>02</span><strong>Durable safety storage</strong><small>Pending explicit schema approval</small><span>03</span><strong>Controlled autonomy</strong><small>Dry-run first, then opt-in</small></div>
+        <div><p className="mb-eyebrow">03 / NEXT STAGE</p><h2>Privacy-first autonomy.</h2><p className="mb-muted">Agent activity is logged for this server session. The emergency stop is available above; after a server restart, autonomy defaults to off.</p></div>
+        <div className="mb-next-badge"><span>01</span><strong>Connected foundation</strong><small>Admin auth + read-only status</small><span>02</span><strong>Privacy boundaries</strong><small>No private data or direct messages</small><span>03</span><strong>Emergency stop</strong><small>One click to pause activity</small></div>
       </section>
       <footer className="mb-footer">SAVVIX • PRIVATE OPERATIONS CONSOLE <span>Student-facing routes remain unchanged.</span></footer>
     </main>
