@@ -62,8 +62,16 @@ export default function MoltbookAdmin() {
       if (!mounted) return;
       if (sessionError) setError("Could not restore your admin session. Please sign in again.");
       const activeSession = data?.session || null;
-      setSession(activeSession);
-      if (activeSession) await loadStatus(activeSession);
+      // Keep the login/loading screen stable until server-side authorization finishes.
+      // Do not render the admin shell just because Supabase has a valid student session.
+      if (activeSession) {
+        const accepted = await loadStatus(activeSession);
+        if (mounted && accepted) setSession(activeSession);
+        else if (mounted) setSession(null);
+      } else {
+        setSession(null);
+        setAuthorized(false);
+      }
       if (mounted) setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -123,7 +131,7 @@ export default function MoltbookAdmin() {
           ? "Checking connection"
           : "Setup required";
 
-  if (loading || (session && !authorized)) {
+  if (loading || checking) {
     return <main className="moltbook-admin"><div className="mb-loading">{checking ? "Verifying private admin access…" : "Opening secure admin console…"}</div></main>;
   }
 
