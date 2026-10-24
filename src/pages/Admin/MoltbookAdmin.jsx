@@ -185,7 +185,8 @@ export default function MoltbookAdmin() {
       setAutomationBusy(false);
     }
   };
-\n  const publishPost = async (event) => {
+
+  const publishPost = async (event) => {
     event.preventDefault();
     if (!session?.access_token || publishing) return;
     if (!window.confirm(`Publish this post to m/${submoltName}? This will be visible publicly on Moltbook.`)) return;
