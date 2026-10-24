@@ -12,6 +12,7 @@ export default function MoltbookAdmin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [session, setSession] = useState(null);
+  const [authorized, setAuthorized] = useState(false);
   const [status, setStatus] = useState(initialStatus);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
@@ -19,7 +20,10 @@ export default function MoltbookAdmin() {
   const [notice, setNotice] = useState("");
 
   const loadStatus = useCallback(async (activeSession) => {
-    if (!activeSession?.access_token) return;
+    if (!activeSession?.access_token) {
+      setAuthorized(false);
+      return false;
+    }
     setChecking(true);
     setError("");
     try {
@@ -27,13 +31,26 @@ export default function MoltbookAdmin() {
         headers: { Authorization: `Bearer ${activeSession.access_token}` },
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (response.status === 401) await supabase.auth.signOut();
-        throw new Error(payload.error || "Could not load admin status.");
+      if (!response.ok || payload.authenticated !== true) {
+        const message = payload.error || "This account is not authorized for the private dashboard.";
+        setAuthorized(false);
+        setStatus(initialStatus);
+        setError(message);
+        // Fail closed: an ordinary Supabase user must not see the admin console.
+        await supabase.auth.signOut();
+        setSession(null);
+        return false;
       }
       setStatus(payload);
+      setAuthorized(true);
+      return true;
     } catch (err) {
-      setError(err?.message || "Could not connect to the admin API.");
+      setAuthorized(false);
+      setStatus(initialStatus);
+      setError(err?.message || "Could not verify private admin access.");
+      await supabase.auth.signOut().catch(() => {});
+      setSession(null);
+      return false;
     } finally {
       setChecking(false);
     }
@@ -41,18 +58,21 @@ export default function MoltbookAdmin() {
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    supabase.auth.getSession().then(async ({ data, error: sessionError }) => {
       if (!mounted) return;
       if (sessionError) setError("Could not restore your admin session. Please sign in again.");
-      setSession(data?.session || null);
-      setLoading(false);
-      if (data?.session) loadStatus(data.session);
+      const activeSession = data?.session || null;
+      setSession(activeSession);
+      if (activeSession) await loadStatus(activeSession);
+      if (mounted) setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      setSession(nextSession || null);
-      if (nextSession) loadStatus(nextSession);
-      else setStatus(initialStatus);
+      if (!nextSession) {
+        setSession(null);
+        setAuthorized(false);
+        setStatus(initialStatus);
+      }
     });
     return () => {
       mounted = false;
@@ -72,11 +92,14 @@ export default function MoltbookAdmin() {
       });
       if (loginError) throw loginError;
       if (!data?.session) throw new Error("Supabase did not return an active session.");
-      setSession(data.session);
       setPassword("");
-      await loadStatus(data.session);
+      const accepted = await loadStatus(data.session);
+      if (accepted) setSession(data.session);
     } catch (err) {
+      setAuthorized(false);
+      setSession(null);
       setError(err?.message || "Sign-in failed.");
+      await supabase.auth.signOut().catch(() => {});
     } finally {
       setLoading(false);
     }
@@ -85,6 +108,7 @@ export default function MoltbookAdmin() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setSession(null);
+    setAuthorized(false);
     setStatus(initialStatus);
     setNotice("Signed out.");
   };
@@ -99,27 +123,27 @@ export default function MoltbookAdmin() {
           ? "Checking connection"
           : "Setup required";
 
-  if (loading) {
-    return <main className="moltbook-admin"><div className="mb-loading">Opening secure admin console…</div></main>;
+  if (loading || (session && !authorized)) {
+    return <main className="moltbook-admin"><div className="mb-loading">{checking ? "Verifying private admin access…" : "Opening secure admin console…"}</div></main>;
   }
 
-  if (!session) {
+  if (!session || !authorized) {
     return (
       <main className="moltbook-admin">
         <div className="mb-login-shell">
           <div className="mb-brand-mark">S<span>•</span></div>
           <p className="mb-eyebrow">SAVVIX / PRIVATE OPERATIONS</p>
           <h1>Moltbook control room</h1>
-          <p className="mb-muted">Sign in with the dedicated admin account. Student accounts do not have access.</p>
+          <p className="mb-muted">Private to the allowlisted admin account. Sign in with your Savvix admin email and password.</p>
           <form className="mb-login-form" onSubmit={handleLogin}>
             <label htmlFor="mb-admin-email">Admin email</label>
             <input id="mb-admin-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <label htmlFor="mb-admin-password">Password</label>
             <input id="mb-admin-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             {error && <p className="mb-error" role="alert">{error}</p>}
-            <button type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in securely"}</button>
+            <button type="submit" disabled={loading}>{loading ? "Verifying…" : "Sign in securely"}</button>
           </form>
-          <p className="mb-footnote">Admin access is verified by the Savvix server against the configured allowlisted email.</p>
+          <p className="mb-footnote">Email and password are checked by Supabase; the server separately verifies the account against the private admin allowlist.</p>
         </div>
       </main>
     );
