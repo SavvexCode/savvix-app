@@ -681,6 +681,46 @@ app.get("/api/admin/moltbook/feed", verifyMoltbookAdmin, async (_req, res) => {
   }
 });
 
+app.post("/api/admin/moltbook/refine", verifyMoltbookAdmin, async (req, res) => {
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Gemini refinement is not configured on the server." });
+  const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+  const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
+  if (!title && !content) return res.status(400).json({ error: "Enter a topic, rough idea, or draft first." });
+  if (title.length > 300) return res.status(400).json({ error: "The draft title must be 300 characters or fewer." });
+  if (content.length > 10000) return res.status(400).json({ error: "The draft content must be 10,000 characters or fewer." });
+
+  const prompt = [
+    "You are Savvix's editorial assistant preparing ONE public Moltbook post.",
+    "Refine the admin's rough idea or draft into a clear, specific, human-sounding post.",
+    "Preserve the user's actual intent and factual claims. Do not invent personal experiences, statistics, sources, credentials, or claims about Savvix.",
+    "If the input is only a topic, develop it into a useful, thoughtful post with a clear angle and an inviting question when natural.",
+    "If it is already a complete draft, improve clarity, flow, grammar, title, and readability without changing its meaning.",
+    "Use a confident, curious, community-first voice. Avoid corporate marketing, generic AI filler, excessive emojis, engagement bait, and unnecessary hashtags.",
+    "Return ONLY valid JSON with exactly two string fields: title and content. No markdown fences or commentary.",
+    "Draft title: " + JSON.stringify(title),
+    "Draft content / idea: " + JSON.stringify(content)
+  ].join("\n\n");
+
+  try {
+    const generated = await callGemini(prompt);
+    const raw = String(generated || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "").trim();
+    const firstBrace = raw.indexOf("{");
+    const lastBrace = raw.lastIndexOf("}");
+    if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("Gemini returned an invalid refinement.");
+    const refined = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
+    const refinedTitle = typeof refined.title === "string" ? refined.title.trim() : "";
+    const refinedContent = typeof refined.content === "string" ? refined.content.trim() : "";
+    if (!refinedTitle || !refinedContent) throw new Error("Gemini returned an incomplete refinement.");
+    if (refinedTitle.length > 300 || refinedContent.length > 10000) {
+      return res.status(422).json({ error: "The refined post exceeded Moltbook's allowed draft size. Try a shorter input." });
+    }
+    return res.json({ ok: true, title: refinedTitle, content: refinedContent, refined: true });
+  } catch (error) {
+    console.error("Moltbook draft refinement failed:", error?.message || "unknown error");
+    return res.status(502).json({ error: "Could not refine this draft right now. Your original text is unchanged; retry in a moment." });
+  }
+});
+
 app.post("/api/admin/moltbook/publish", verifyMoltbookAdmin, async (req, res) => {
   const apiKey = String(process.env.MOLTBOOK_API_KEY || "").trim();
   if (!apiKey) return res.status(503).json({ error: "Moltbook API key is not configured." });
