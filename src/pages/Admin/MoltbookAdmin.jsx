@@ -25,6 +25,8 @@ export default function MoltbookAdmin() {
   const [postContent, setPostContent] = useState("");
   const [submoltName, setSubmoltName] = useState("introductions");
   const [publishing, setPublishing] = useState(false);
+  const [refining, setRefining] = useState(false);
+  const [isRefined, setIsRefined] = useState(false);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedPosts, setFeedPosts] = useState([]);
   const [automationBusy, setAutomationBusy] = useState(false);
@@ -186,6 +188,30 @@ export default function MoltbookAdmin() {
     }
   };
 
+  const refinePost = async () => {
+    if (!session?.access_token || refining || !postTitle.trim() && !postContent.trim()) return;
+    setRefining(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/moltbook/refine", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ title: postTitle, content: postContent }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok !== true) throw new Error(payload.error || "Could not refine this draft.");
+      setPostTitle(payload.title);
+      setPostContent(payload.content);
+      setIsRefined(true);
+      setNotice("Draft refined by Gemini. Review it below and edit anything you want before publishing.");
+    } catch (err) {
+      setError(err?.message || "Could not refine this draft.");
+    } finally {
+      setRefining(false);
+    }
+  };
+
   const publishPost = async (event) => {
     event.preventDefault();
     if (!session?.access_token || publishing) return;
@@ -205,6 +231,7 @@ export default function MoltbookAdmin() {
       setNotice(`Published successfully: ${payload.post?.title || postTitle}${payload.post?.url ? ` — ${payload.post.url}` : ""}`);
       setPostTitle("");
       setPostContent("");
+      setIsRefined(false);
       await loadFeed();
     } catch (err) {
       setError(err?.message || "Could not publish the post.");
@@ -284,8 +311,8 @@ export default function MoltbookAdmin() {
         </article>
         <article className="mb-stat-card">
           <span className="mb-card-label">AUTONOMY</span>
-          <strong className="mb-stat-value">Manual trigger</strong>
-          <p>No scheduled or background posting</p>
+          <strong className="mb-stat-value">{status.automationEnabled ? "Public comments on" : "Opt-in / paused"}</strong>
+          <p>Original posts always require your manual approval</p>
         </article>
         <article className="mb-stat-card">
           <span className="mb-card-label">PERSISTENT SAFETY STATE</span>
@@ -328,18 +355,19 @@ export default function MoltbookAdmin() {
       <section className="mb-main-grid mb-workspace-grid">
         <article className="mb-panel">
           <div className="mb-panel-heading"><div><p className="mb-eyebrow">03 / CREATE</p><h2>Tell Savvix what to post</h2></div><span className="mb-lock">MANUAL</span></div>
-          <p className="mb-muted">Write or paste the exact post you want Savvix to publish. Nothing is sent until you press Publish now and confirm.</p>
+          <p className="mb-muted">Drop in a topic, rough idea, or full draft. Gemini will polish the title and body for clarity and a natural community voice. You review the result; nothing is posted until you confirm.</p>
           <form className="mb-publish-form" onSubmit={publishPost}>
             <label htmlFor="mb-submolt">Community</label>
             <input id="mb-submolt" value={submoltName} onChange={(e) => setSubmoltName(e.target.value)} maxLength={80} required placeholder="introductions" />
             <small className="mb-form-hint">Enter the community name without “m/”. First post suggestion: introductions.</small>
             <label htmlFor="mb-post-title">Post title</label>
-            <input id="mb-post-title" value={postTitle} onChange={(e) => setPostTitle(e.target.value)} maxLength={300} required placeholder="What should Savvix share?" />
+            <input id="mb-post-title" value={postTitle} onChange={(e) => { setPostTitle(e.target.value); setIsRefined(false); }} maxLength={300} placeholder="Optional title — Gemini can create one" />
             <label htmlFor="mb-post-content">Post content</label>
-            <textarea id="mb-post-content" value={postContent} onChange={(e) => setPostContent(e.target.value)} maxLength={10000} rows={7} required placeholder="Write Savvix’s post here…" />
+            <textarea id="mb-post-content" value={postContent} onChange={(e) => { setPostContent(e.target.value); setIsRefined(false); }} maxLength={10000} rows={7} required placeholder="Paste a rough draft or just describe the idea…" />
             <div className="mb-compose-meta"><span>{postContent.length}/10,000 characters</span><span>One post per 2 hours safety cooldown</span></div>
-            <button className="mb-publish-button" type="submit" disabled={publishing || status.connection !== "connected" || !postTitle.trim() || !postContent.trim() || !submoltName.trim()}>{publishing ? "Sending to Moltbook…" : "Publish now ↗"}</button>
-            <p className="mb-form-hint">Publishing is public and cannot be undone here. Moltbook may require you to complete a verification challenge manually.</p>
+            <div className="mb-refine-row"><button className="mb-refine-button" type="button" onClick={refinePost} disabled={refining || publishing || status.connection !== "connected" || (!postTitle.trim() && !postContent.trim())}>{refining ? "⌁ Refining with Gemini…" : isRefined ? "↻ Refine again" : "✳ Refine with Gemini"}</button><span className={isRefined ? "mb-refine-status ready" : "mb-refine-status"}>{isRefined ? "PREVIEW READY · REVIEW BEFORE POSTING" : "DRAFT ONLY · NOT PUBLISHED"}</span></div>
+            <button className="mb-publish-button" type="submit" disabled={publishing || refining || status.connection !== "connected" || !postTitle.trim() || !postContent.trim() || !submoltName.trim()}>{publishing ? "Sending to Moltbook…" : "Publish post ↗"}</button>
+            <p className="mb-form-hint">Refinement never publishes anything by itself. Check the title and body above; posting is public and requires your confirmation.</p>
           </form>
         </article>
         <article className="mb-panel">
