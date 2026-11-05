@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 
 export default function ChatInput({ onSend, onTyping }) {
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
 
   function handleChange(event) {
     const value = event.target.value;
@@ -9,12 +10,20 @@ export default function ChatInput({ onSend, onTyping }) {
     onTyping?.(value.trim().length > 0);
   }
 
-  function handleSend() {
+  async function handleSend(event) {
+    event?.preventDefault();
     const value = text.trim();
-    if (!value) return;
-    onSend(value);
-    setText("");
-    onTyping?.(false);
+    if (!value || sending) return;
+    setSending(true);
+    try {
+      await onSend(value);
+      setText("");
+      onTyping?.(false);
+    } catch {
+      // Keep the draft; the parent displays the send error.
+    } finally {
+      setSending(false);
+    }
   }
 
   function handleKeyDown(event) {
@@ -25,16 +34,13 @@ export default function ChatInput({ onSend, onTyping }) {
   }
 
   return (
-    <form className="input-bar" onSubmit={(event) => { event.preventDefault(); handleSend(); }}>
-      <input
-        value={text}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        placeholder="Message your study buddy…"
-        aria-label="Write a message"
-        autoComplete="off"
-      />
-      <button type="submit" disabled={!text.trim()} aria-label="Send message">Send <span aria-hidden="true">↗</span></button>
+    <form className="input-bar" onSubmit={handleSend}>
+      <input value={text} onChange={handleChange} onKeyDown={handleKeyDown}
+        placeholder="Message your study buddy…" aria-label="Write a message"
+        autoComplete="off" maxLength={5000} disabled={sending} />
+      <button type="submit" disabled={!text.trim() || sending} aria-label="Send message">
+        {sending ? "Sending…" : "Send"}
+      </button>
     </form>
   );
 }

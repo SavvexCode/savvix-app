@@ -1,109 +1,84 @@
-// src/pages/Contact.jsx
-import React, { useState, useRef } from "react";
+﻿import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import emailjs from "emailjs-com";
 import "./Contact.css";
 
+const EMAILJS_SERVICE_ID = "service_ng2gacc";
+const EMAILJS_TEMPLATE_ID = "template_0u6wjgd";
+const EMAILJS_PUBLIC_KEY = "fXvCJWVxzWEjjMmJF";
+
 export default function Contact() {
   const [showExtra, setShowExtra] = useState(false);
-  const [slideOut, setSlideOut] = useState(false);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState({ type: "", message: "" });
   const navigate = useNavigate();
-  const formRef = useRef();
+  const formRef = useRef(null);
 
-  // Handle Back Button (slide out + route)
-  const handleBack = () => {
-    setSlideOut(true);
-    setTimeout(() => navigate("/home"), 500); // change this path if needed
-  };
-
-  // Handle Send Email
-  const sendEmail = (e) => {
-    e.preventDefault();
+  async function sendEmail(event) {
+    event.preventDefault();
+    if (sending || !formRef.current) return;
     setSending(true);
-
-    emailjs
-      .sendForm(
-        "service_ng2gacc",   // 🔹  EmailJS Service ID
-        "template_0u6wjgd",  //Template ID
-        formRef.current,
-        "fXvCJWVxzWEjjMmJF"      // 🔹  Public Key
-      )
-      .then(
-        () => {
-          setSending(false);
-          setSent(true);
-          e.target.reset();
-          setTimeout(() => setSent(false), 4000);
-        },
-        (error) => {
-          console.error("FAILED...", error.text);
-          setSending(false);
-        }
-      );
-  };
+    setStatus({ type: "", message: "" });
+    try {
+      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, formRef.current, EMAILJS_PUBLIC_KEY);
+      formRef.current.reset();
+      setStatus({ type: "success", message: "Your message was accepted by our email service. If you do not hear back, please email us directly." });
+    } catch (error) {
+      console.error("Savvix contact submission failed:", error);
+      setStatus({ type: "error", message: "We couldn't submit your message. Please try again or email us directly using the address below." });
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
-    <div className={`contact-container ${slideOut ? "slide-out" : ""}`}>
-      {/* 🔙 Floating Back Button */}
-      <button onClick={handleBack} className="back-home-btn"> &larr;
+    <main className="contact-page">
+      <button type="button" className="contact-back" onClick={() => navigate("/home")} aria-label="Back to home">
+        <span aria-hidden="true">←</span> <span>Back to Savvix</span>
       </button>
-
-      {/* 💎 Main Glass Card */}
-      <div className={`glass-card ${showExtra ? "fade-out" : "fade-in"}`}>
-        <h2 id="h10">Contact Savvix AI</h2>
-        <p className="subtitle">
-          Got a message, idea, or feedback? Drop it below and we’ll get back to you soon!
-        </p>
-
-        <form ref={formRef} onSubmit={sendEmail} className="contact-form">
-          <input type="text" name="from_name" placeholder="Your Name" required />
-          <input type="email" name="from_email" placeholder="Your Email" required />
-          <input type="text" name="phone" placeholder="Phone Contact" />
-          <textarea name="message" placeholder="Your Message" required></textarea>
-
-          <button type="submit" className="send-btn" disabled={sending}>
-            {sending ? "Sending..." : sent ? "Message Sent ✅" : "Send Message 🚀"}
+      <div className="contact-shell">
+        <section className="contact-intro">
+          <span className="contact-kicker">SAVVIX / GET IN TOUCH</span>
+          <h1>Let's build something <span>better.</span></h1>
+          <p>Questions, feedback, partnership ideas or a problem that needs attention? Send the team a message.</p>
+          <div className="contact-direct">
+            <span className="contact-direct-label">Prefer email?</span>
+            <a href="mailto:cozmicksavvy@gmail.com">cozmicksavvy@gmail.com</a>
+            <a href="mailto:bsavestar@gmail.com">bsavestar@gmail.com</a>
+            <a href="mailto:wasambo@gmail.com">wasambo@gmail.com</a>
+          </div>
+          <button type="button" className="contact-about-toggle" onClick={() => setShowExtra((value) => !value)}>
+            {showExtra ? "Hide about Savvix" : "What is Savvix?"}
           </button>
-        </form>
-
-        {/* 🔘 Button to Reveal More Info */}
-        <div className="extra-toggle">
-          <button onClick={() => setShowExtra(true)} className="neon-btn">
-            More Info
-          </button>
-        </div>
+          {showExtra && <div className="contact-about">Savvix connects students with one another, educators and professionals through collaborative learning, shared academic resources and practical career guidance.</div>}
+        </section>
+        <section className="contact-form-card" aria-labelledby="contact-heading">
+          <div className="contact-form-heading">
+            <span>WE'RE LISTENING</span>
+            <h2 id="contact-heading">Send a message</h2>
+            <p>Fill in the details and we'll get back to you.</p>
+          </div>
+          <form ref={formRef} onSubmit={sendEmail} className="contact-form">
+            <label>Your name
+              <input type="text" name="from_name" placeholder="e.g. Alex Banda" autoComplete="name" maxLength={100} required />
+            </label>
+            <label>Email address
+              <input type="email" name="from_email" placeholder="you@example.com" autoComplete="email" maxLength={254} required />
+            </label>
+            <label>Phone number <span className="contact-optional">Optional</span>
+              <input type="tel" name="phone" placeholder="+265…" autoComplete="tel" maxLength={40} />
+            </label>
+            <label>Your message
+              <textarea name="message" placeholder="Tell us what's on your mind…" rows={5} minLength={5} maxLength={5000} required />
+            </label>
+            {status.message && <p className={"contact-status " + status.type} role={status.type === "error" ? "alert" : "status"}>{status.message}</p>}
+            <button type="submit" className="contact-submit" disabled={sending}>
+              {sending ? "Sending message…" : "Send message"} <span aria-hidden="true">↗</span>
+            </button>
+            <p className="contact-privacy">Your details are used only to respond to your enquiry.</p>
+          </form>
+        </section>
       </div>
-
-      {/* 📜 Sliding "More About Savvix" Panel */}
-      {showExtra && (
-        <div className="extra-panel slide-in">
-          <h3>More About Savvix</h3>
-
-          {/* 🧠 You can customize this block freely */}
-          <p className="about-text">
-            {/* 🔧 Add your custom info here — describe your mission, story, goals, etc */}
-            Savvix AI is a futuristic assistant platform built to merge technology and creativity.
-            Our mission is to make intelligent systems accessible, sleek, and human-friendly.
-            <br /><br />
-            <strong>💎 Contact:</strong> cozmicksavvy@gmail.com/bsavestar@gmail.com/wasambo@gmail.com
-            <br />
-            <strong>🌍 Vision:</strong> To empower the world through tech and AI innovation.
-          </p>
-          <br></br>
-          <h3>who will find savvix helpful?</h3>
-          <p><i>-whelther you are a student,a tech euthiast or a just have sense of intrest in any field savvix has got you covered.we also offer free ai features from ai turtors to youtube video recomendations. </i></p>
-          <p id="t"><i id="t">-You are a finale with your projects rotting,all hope lost?
-            dont stress much savvix got it under control,make your time matter and join savvix communities upload your projects meet investors and team mates,lets code together and earn you are never too little to dream big. </i></p>
-          <button
-            onClick={() => setShowExtra(false)}
-            className="neon-btn back-btn"
-          >
-            &larr;
-          </button>
-        </div>
-      )}
-    </div>
+    </main>
   );
 }

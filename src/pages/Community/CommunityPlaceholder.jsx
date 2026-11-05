@@ -15,6 +15,15 @@ export default function CommunityPlaceholder({ section = "Community" }) {
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [subjectFilter, setSubjectFilter] = useState("All subjects");
+
+  const subjects = ["All subjects", ...new Set(items.map((item) => item.subject || "General"))].sort((a, b) => a === "All subjects" ? -1 : b === "All subjects" ? 1 : a.localeCompare(b));
+  const visibleItems = items.filter((item) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch = !query || [item.title, item.description, item.subject, item.url].some((value) => String(value || "").toLowerCase().includes(query));
+    return matchesSearch && (subjectFilter === "All subjects" || (item.subject || "General") === subjectFilter);
+  });
   const [form, setForm] = useState({ name: "", title: "", description: "", subject: "", url: "" });
 
   const load = useCallback(async (userId) => {
@@ -92,7 +101,7 @@ export default function CommunityPlaceholder({ section = "Community" }) {
     <main className="community community-section-page">
       <header className="community-section-heading">
         <div>
-          <span className="section-eyebrow">SAVVIX · {section.toUpperCase()}</span>
+          <span className="section-eyebrow">SAVVIX Â· {section.toUpperCase()}</span>
           <h1>{isGroups ? "Learn better, together." : "Good resources travel."}</h1>
           <p>{isGroups ? "Find your study people, join a group, and keep each other moving." : "Share useful study guides, lectures, tools and career links with other students."}</p>
         </div>
@@ -103,6 +112,22 @@ export default function CommunityPlaceholder({ section = "Community" }) {
 
       {notice && <p className="section-notice" role="status">{notice}</p>}
       {error && <p className="section-error" role="alert">{error}</p>}
+
+      {!isGroups && !loading && items.length > 0 && (
+        <div className="resource-tools" aria-label="Filter resources">
+          <label className="resource-search">
+            <span>Search resources</span>
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search notes, tutorials, links…" />
+          </label>
+          <label className="resource-filter">
+            <span>Subject</span>
+            <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)}>
+              {subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+            </select>
+          </label>
+          <span className="resource-count">{visibleItems.length} of {items.length} resources</span>
+        </div>
+      )}
 
       {showForm && (
         <form className="section-form" onSubmit={submit}>
@@ -117,21 +142,21 @@ export default function CommunityPlaceholder({ section = "Community" }) {
           )}
           <input maxLength={80} value={form.subject} onChange={(e) => change("subject", e.target.value)} placeholder="Subject or topic (optional)" />
           <textarea maxLength={isGroups ? 1000 : 1500} rows={3} value={form.description} onChange={(e) => change("description", e.target.value)} placeholder={isGroups ? "What will your group focus on?" : "What makes this useful?"} />
-          <button type="submit" className="section-create-button" disabled={busy}>{busy ? "Publishing…" : isGroups ? "Create group" : "Share resource"}</button>
+          <button type="submit" className="section-create-button" disabled={busy}>{busy ? "Publishingâ€¦" : isGroups ? "Create group" : "Share resource"}</button>
         </form>
       )}
 
-      {loading ? <div className="community-empty-state section-empty-state"><p>Loading {section.toLowerCase()}…</p></div> :
+      {loading ? <div className="community-empty-state section-empty-state"><p>Loading {section.toLowerCase()}â€¦</p></div> :
         items.length === 0 ? (
           <section className="community-empty-state section-empty-state">
-            <div className="community-empty-icon" aria-hidden="true">{isGroups ? "✳" : "↗"}</div>
+            <div className="community-empty-icon" aria-hidden="true">{isGroups ? "âœ³" : "â†—"}</div>
             <h2>{isGroups ? "Your next study circle starts here." : "Be the first to share something useful."}</h2>
             <p>{isGroups ? "Create a group for your course, exam prep or shared interests." : "Post a trusted link to notes, tutorials, research or career advice."}</p>
             <button type="button" className="empty-state-action" onClick={() => setShowForm(true)}>{isGroups ? "Create the first group" : "Share the first resource"}</button>
           </section>
         ) : (
           <section className="community-section-grid">
-            {items.map((item) => (
+            {visibleItems.length === 0 ? <p className="resource-no-results">No resources match those filters. Try another search or subject.</p> : visibleItems.map((item) => (
               <article className="community-section-card" key={item.id}>
                 <div className="community-section-card-top">
                   <span className="community-section-tag">{item.subject || "General"}</span>
@@ -141,20 +166,20 @@ export default function CommunityPlaceholder({ section = "Community" }) {
                 {item.description && <p>{item.description}</p>}
                 {isGroups ? (
                   <div className="community-section-card-footer">
-                    <span>Study together · Savvix</span>
+                    <span>Study together Â· Savvix</span>
                     <button type="button" className={memberships.has(item.id) ? "joined" : ""} onClick={() => toggleMembership(item.id)} disabled={busy}>
-                      {memberships.has(item.id) ? "Joined ✓" : "Join group"}
+                      {memberships.has(item.id) ? "Joined âœ“" : "Join group"}
                     </button>
                   </div>
                 ) : (
-                  <a className="community-resource-link" href={item.url} target="_blank" rel="noopener noreferrer">Open resource <span aria-hidden="true">↗</span></a>
+                  <a className="community-resource-link" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open resource <span aria-hidden="true">â†—</span></a>
                 )}
               </article>
             ))}
           </section>
         )
       }
-      <button type="button" className="section-back-link" onClick={() => navigate("/community")}>← Back to Community</button>
+      <button type="button" className="section-back-link" onClick={() => navigate("/community")}>â† Back to Community</button>
     </main>
   );
 }

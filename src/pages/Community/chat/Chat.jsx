@@ -133,6 +133,7 @@ export default function Chat() {
     if (!activeChat?.conversation_id || !currentUser) return;
 
     let cancelled = false;
+    let channel = null;
     const conversationId = activeChat.conversation_id;
 
     async function loadMessages() {
@@ -147,54 +148,56 @@ export default function Chat() {
         if (!cancelled) setError("Could not load messages.");
         return;
       }
+      if (!cancelled) setMessages((data || []).map(formatMessage));
+    }
 
-      if (!cancelled) {
-        setMessages((data || []).map(formatMessage));
+    async function subscribeToConversation() {
+      try {
+        await supabase.realtime.setAuth();
+        if (cancelled) return;
+
+        channel = supabase
+          .channel("conversation:" + conversationId, { config: { private: true, broadcast: { self: false } } })
+          .on("broadcast", { event: "typing" }, ({ payload }) => {
+            if (!payload || payload.senderId === currentUser.id) return;
+            setRemoteTyping(Boolean(payload.typing));
+            if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+            if (payload.typing) {
+              typingTimerRef.current = setTimeout(() => setRemoteTyping(false), 2200);
+            }
+          })
+          .on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "message",
+              filter: "conversation_id=eq." + conversationId,
+            },
+            (payload) => {
+              const message = formatMessage(payload.new);
+              setMessages((prev) => prev.some((item) => item.id === message.id) ? prev : [...prev, message]);
+            }
+          )
+          .subscribe((status) => {
+            if (status === "SUBSCRIBED") realtimeChannelRef.current = channel;
+            if (status !== "SUBSCRIBED") console.warn("Chat realtime status:", status);
+          });
+      } catch (subscribeError) {
+        console.error("Chat realtime setup failed:", subscribeError);
+        if (!cancelled) setError("Live chat updates could not connect. Refresh and try again.");
       }
     }
 
     loadMessages();
     setRemoteTyping(false);
-
-    const channel = supabase
-      .channel("conversation:" + conversationId, { config: { private: true, broadcast: { self: false } } })
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (!payload || payload.senderId === currentUser.id) return;
-        setRemoteTyping(Boolean(payload.typing));
-        if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-        if (payload.typing) {
-          typingTimerRef.current = setTimeout(() => setRemoteTyping(false), 2200);
-        }
-      })
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "message",
-          filter: "conversation_id=eq." + conversationId,
-        },
-        (payload) => {
-          const message = formatMessage(payload.new);
-          setMessages((prev) =>
-            prev.some((item) => item.id === message.id)
-              ? prev
-              : [...prev, message]
-          );
-        }
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") realtimeChannelRef.current = channel;
-        if (status !== "SUBSCRIBED") {
-          console.warn("Chat realtime status:", status);
-        }
-      });
+    subscribeToConversation();
 
     return () => {
       cancelled = true;
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       realtimeChannelRef.current = null;
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [activeChat?.conversation_id, currentUser]);
 
@@ -217,6 +220,7 @@ export default function Chat() {
 
   async function handleSendMessage(text) {
     handleTyping(false);
+    setError("");
     const content = text.trim();
     if (!content || !activeChat?.conversation_id || !currentUser) return;
 
@@ -232,8 +236,8 @@ export default function Chat() {
 
     if (sendError) {
       console.error("send message error:", sendError);
-      setError("Message failed to send. Try again.");
-      return;
+      setError("Message failed to send. Check your connection and try again.");
+      throw sendError;
     }
 
     if (data) {
@@ -259,12 +263,12 @@ export default function Chat() {
 
         <div className="chat-list">
           {loadingUsers ? (
-            <div className="chat-state">Loading people…</div>
+            <div className="chat-state">Loading peopleâ€¦</div>
           ) : conversations.length === 0 ? (
             <div className="chat-empty-state">
-              <div className="chat-empty-icon" aria-hidden="true">✉</div>
+              <div className="chat-empty-icon" aria-hidden="true">âœ‰</div>
               <strong>No conversations yet</strong>
-              <span>When other students join Savvix, you’ll be able to find them here and start a conversation.</span>
+              <span>When other students join Savvix, youâ€™ll be able to find them here and start a conversation.</span>
             </div>
           ) : (
             conversations.map((user) => (
