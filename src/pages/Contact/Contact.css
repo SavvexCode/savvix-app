@@ -192,6 +192,15 @@
   transition: color .18s ease;
 }
 .contact-more:hover { color: var(--contact-cyan); }
+.contact-more:focus-visible,.contact-back:focus-visible,.contact-send:focus-visible,.contact-info-close:focus-visible,.contact-info-back:focus-visible {
+  outline: 2px solid var(--contact-cyan);
+  outline-offset: 4px;
+}
+.contact-email-links a:focus-visible { outline: 2px solid var(--contact-cyan); outline-offset: 3px; border-radius: 2px; }
+.contact-card { animation: contact-arrive .55s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes contact-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.contact-info-panel { overscroll-behavior: contain; }
+.contact-form input:focus-visible,.contact-form textarea:focus-visible { outline: none; }
 .contact-more span { font-size: 17px; }
 .contact-footnote { margin: 19px 0 0; color: #42535a; font-size: 8px; letter-spacing: .18em; text-align: center; }
 .contact-info-backdrop {
@@ -238,5 +247,5 @@
   .contact-info-panel { margin: auto 0; max-height: calc(100svh - 28px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .contact-page *, .contact-page *::before, .contact-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .contact-page *, .contact-page *::before, .contact-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

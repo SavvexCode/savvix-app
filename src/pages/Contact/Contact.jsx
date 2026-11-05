@@ -34,9 +34,10 @@ export default function Contact() {
       });
     } catch (error) {
       console.error("Savvix contact submission failed:", error);
+      const errorCode = error?.status ? ` (reference: ${error.status})` : "";
       setStatus({
         type: "error",
-        message: "Your message could not be sent. Please try again or use one of the email links."
+        message: `Your message couldn't be sent just now${errorCode}. Please try again or email us directly below.`
       });
     } finally {
       setSending(false);

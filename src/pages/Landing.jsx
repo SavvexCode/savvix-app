@@ -72,7 +72,21 @@ export default function Landing() {
     <main className="landing-page">
       <section className="landing-story" aria-label="About Savvix">
         <a className="landing-brand" href="/" aria-label="Savvix home"><span>.</span></a>
-        <div className="story-wordmark" aria-label="Savvix">savvix<span>.</span></div>
+        <div className="story-content">
+          <div className="story-wordmark" aria-label="Savvix">savvix<span>.</span></div>
+          <p className="story-eyebrow">A PLACE TO LEARN, SHARE & MOVE FORWARD</p>
+          <h1>Learning gets better<br />when we <span>do it together.</span></h1>
+          <p className="story-description">
+            Savvix brings students, educators and working professionals into one space
+            to exchange knowledge, find guidance and make the next step feel a little less distant.
+          </p>
+          <div className="story-highlights">
+            <span>Learn from each other</span>
+            <span>Find your people</span>
+            <span>Explore what comes next</span>
+          </div>
+        </div>
+        <p className="story-footer">More than a platform. A community in progress.</p>
       </section>
 
       <section className="landing-auth" aria-label={isLogin ? "Sign in" : "Create an account"}>

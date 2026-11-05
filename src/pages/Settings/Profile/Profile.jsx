@@ -137,49 +137,71 @@ export default function Profile() {
     setForm(prev => ({ ...prev, [name]: value }));
   }
 
-  // Avatar upload handler
+  // Upload an avatar, then persist its public URL on the user's profile row.
   async function handleUpload(file) {
-    if (!sbUser) return alert("Not logged in (Supabase).");
+    if (!sbUser) {
+      alert("Please sign in before changing your profile picture.");
+      return;
+    }
+    if (!file) return;
+    if (!file.type?.startsWith("image/")) {
+      alert("Please choose an image file.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert("Please choose an image smaller than 10 MB.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const compressed = await compressImage(file, 1200, 0.8);
-      const ready = compressed instanceof File ? compressed : new File([compressed], "avatar.jpg", { type: "image/jpeg" });
+      const compressed = await compressImage(file, 1200, 0.82);
       const filename = `${sbUser.id}-${Date.now()}.jpg`;
-
-      const { error: uploadErr } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from(BUCKET)
-        .upload(filename, ready, { cacheControl: "3600", upsert: true });
-
-      if (uploadErr) throw uploadErr;
+        .upload(filename, compressed, {
+          cacheControl: "3600",
+          contentType: "image/jpeg",
+          upsert: false,
+        });
+      if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(filename);
-      const publicUrl = urlData?.publicUrl || null;
-      if (!publicUrl) throw new Error("Failed to get public URL");
+      const publicUrl = urlData?.publicUrl;
+      if (!publicUrl) throw new Error("The image uploaded, but its public URL could not be created.");
 
-      setAvatarURL(publicUrl);
+      const { data: updatedProfile, error: profileError } = await supabase
+        .from("profiles")
+        .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
+        .eq("user_id", sbUser.id)
+        .select("user_id")
+        .maybeSingle();
 
-      // update profile row (by user_id)
-      const payload = { avatar_url: publicUrl, updated_at: new Date().toISOString() };
-      const { error } = await supabase.from("profiles").update(payload).eq("user_id", sbUser.id);
-
-      if (error) {
-        console.warn("Avatar update error:", error.message);
-        // don't throw to user; it's non-critical if DB update fails but we log it
+      if (profileError) throw profileError;
+      if (!updatedProfile) {
+        const { error: insertError } = await supabase.from("profiles").upsert({
+          user_id: sbUser.id,
+          email: sbUser.email || null,
+          avatar_url: publicUrl,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        if (insertError) throw insertError;
       }
 
-      alert("Profile picture updated!");
+      setAvatarURL(publicUrl);
+      alert("Profile picture updated.");
     } catch (err) {
-      console.error("handleUpload error:", err);
-      alert("Upload failed: " + (err.message || err));
+      console.error("Avatar upload failed:", err);
+      alert("Couldn't update your profile picture: " + (err?.message || "Please try again."));
     } finally {
       setLoading(false);
     }
   }
 
-  function onFileSelect(e) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    handleUpload(f);
+  function onFileSelect(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) handleUpload(file);
   }
 
   // Remove avatar
@@ -325,15 +347,15 @@ export default function Profile() {
             {!avatarURL ? (
               <label className="btn primary" style={{ cursor: "pointer" }}>
                 Upload Profile Picture
-                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} />
+                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} disabled={loading} />
               </label>
             ) : (
               <>
                 <label className="btn ghost" style={{ cursor: "pointer" }}>
                   Change Photo
-                  <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} />
+                  <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onFileSelect} disabled={loading} />
                 </label>
-                <button className="btn" onClick={handleRemovePhoto}>Remove Photo</button>
+                <button className="btn" onClick={handleRemovePhoto} disabled={loading}>Remove Photo</button>
               </>
             )}
           </div>
@@ -406,7 +428,7 @@ export default function Profile() {
           </div>
 
           <div className="actions">
-            <button className="btn" onClick={handleReset}>Reset</button>
+            <button className="btn" onClick={handleReset} disabled={loading}>Reset</button>
             <button className="btn primary" onClick={handleSave} disabled={loading}>
               {loading ? "Saving..." : "Save Changes"}
             </button>
