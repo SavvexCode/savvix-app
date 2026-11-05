@@ -249,3 +249,37 @@
 @media (prefers-reduced-motion: reduce) {
   .contact-page *, .contact-page *::before, .contact-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Original full-page More About Us slide, restored inside Contact. */
+.contact-info-backdrop {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(0, 3, 6, .88);
+}
+.contact-info-panel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: clamp(30px, 6vw, 76px);
+  overflow-y: auto;
+  border: 0;
+  border-left: 1px solid rgba(0, 234, 255, .24);
+  border-radius: 0;
+  animation: contact-about-slide-in .55s cubic-bezier(.2,.75,.2,1) both;
+}
+.contact-original-about { width: min(100%, 760px); }
+.contact-original-about p { color: #b9f7ff; font-size: clamp(13px, 1.4vw, 16px); line-height: 1.85; }
+.contact-original-about h3 { margin: 30px 0 12px; color: #00faff; font-size: 18px; }
+.contact-original-about strong { color: #e7fbff; }
+@keyframes contact-about-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@media (max-width: 560px) {
+  .contact-info-backdrop { align-items: stretch; padding: 0; }
+  .contact-info-panel { width: 100%; max-height: none; height: 100%; margin: 0; padding: 68px 22px 30px; }
+}

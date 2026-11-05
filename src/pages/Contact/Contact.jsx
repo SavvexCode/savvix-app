@@ -124,15 +124,18 @@ export default function Contact() {
       {showExtra && (
         <div className="contact-info-backdrop" role="presentation" onClick={() => setShowExtra(false)}>
           <section className="contact-info-panel" role="dialog" aria-modal="true" aria-labelledby="contact-info-title" onClick={(event) => event.stopPropagation()}>
-            <button type="button" className="contact-info-close" onClick={() => setShowExtra(false)} aria-label="Close about Savvix">×</button>
+            <button type="button" className="contact-info-close" onClick={() => setShowExtra(false)} aria-label="Close More About Us">&#215;</button>
             <span className="contact-eyebrow"><i /> THE IDEA</span>
-            <h2 id="contact-info-title">More about <span>Savvix.</span></h2>
-            <p>Savvix is a space for students to learn together, share knowledge and connect with people who can help shape their next step.</p>
-            <p>From collaborative communities and academic resources to guidance from educators and professionals, the goal is simple: make learning and opportunity easier to reach.</p>
-            <div className="contact-info-rule" />
-            <h3>Who is it for?</h3>
-            <p>Students, curious minds, builders and anyone looking to turn an idea into something real.</p>
-            <button type="button" className="contact-info-back" onClick={() => setShowExtra(false)}>← Back to contact</button>
+            <h2 id="contact-info-title">More About Savvix</h2>
+            <div className="contact-original-about">
+              <p>Savvix AI is a futuristic assistant platform built to merge technology and creativity. Our mission is to make intelligent systems accessible, sleek, and human-friendly.</p>
+              <p><strong>&#128142; Contact:</strong> cozmicksavvy@gmail.com/bsavestar@gmail.com/wasambo@gmail.com</p>
+              <p><strong>&#127760; Vision:</strong> To empower the world through tech and AI innovation.</p>
+              <h3>who will find savvix helpful?</h3>
+              <p><i>-whelther you are a student,a tech euthiast or a just have sense of intrest in any field savvix has got you covered.we also offer free ai features from ai turtors to youtube video recomendations.</i></p>
+              <p><i>-You are a finale with your projects rotting,all hope lost? dont stress much savvix got it under control,make your time matter and join savvix communities upload your projects meet investors and team mates,lets code together and earn you are never too little to dream big.</i></p>
+            </div>
+            <button type="button" className="contact-info-back" onClick={() => setShowExtra(false)}>&#8592; Back to contact</button>
           </section>
         </div>
       )}
