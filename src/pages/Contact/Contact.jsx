@@ -17,15 +17,27 @@ export default function Contact() {
   async function sendEmail(event) {
     event.preventDefault();
     if (sending || !formRef.current) return;
+
     setSending(true);
     setStatus({ type: "", message: "" });
     try {
-      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, formRef.current, EMAILJS_PUBLIC_KEY);
+      await emailjs.sendForm(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        formRef.current,
+        EMAILJS_PUBLIC_KEY
+      );
       formRef.current.reset();
-      setStatus({ type: "success", message: "Your message was accepted by our email service. If you do not hear back, please email us directly." });
+      setStatus({
+        type: "success",
+        message: "Message sent. Thanks for reaching out to Savvix."
+      });
     } catch (error) {
       console.error("Savvix contact submission failed:", error);
-      setStatus({ type: "error", message: "We couldn't submit your message. Please try again or email us directly using the address below." });
+      setStatus({
+        type: "error",
+        message: "Your message could not be sent. Please try again or use one of the email links."
+      });
     } finally {
       setSending(false);
     }
@@ -33,52 +45,96 @@ export default function Contact() {
 
   return (
     <main className="contact-page">
-      <button type="button" className="contact-back" onClick={() => navigate("/home")} aria-label="Back to home">
-        <span aria-hidden="true">←</span> <span>Back to Savvix</span>
+      <div className="contact-glow contact-glow-one" aria-hidden="true" />
+      <div className="contact-glow contact-glow-two" aria-hidden="true" />
+
+      <button type="button" className="contact-back" onClick={() => navigate("/home")}>
+        <span aria-hidden="true">←</span> Back
       </button>
-      <div className="contact-shell">
-        <section className="contact-intro">
-          <span className="contact-kicker">SAVVIX / GET IN TOUCH</span>
-          <h1>Let's build something <span>better.</span></h1>
-          <p>Questions, feedback, partnership ideas or a problem that needs attention? Send the team a message.</p>
-          <div className="contact-direct">
-            <span className="contact-direct-label">Prefer email?</span>
-            <a href="mailto:cozmicksavvy@gmail.com">cozmicksavvy@gmail.com</a>
-            <a href="mailto:bsavestar@gmail.com">bsavestar@gmail.com</a>
-            <a href="mailto:wasambo@gmail.com">wasambo@gmail.com</a>
+
+      <div className="contact-wrap">
+        <div className="contact-brand">
+          <span className="contact-brand-mark">S</span>
+          <span>SAVVIX</span>
+        </div>
+
+        <section className="contact-card" aria-labelledby="contact-heading">
+          <div className="contact-card-top">
+            <span className="contact-eyebrow"><i /> WE'RE HERE</span>
+            <span className="contact-index">01 / CONTACT</span>
           </div>
-          <button type="button" className="contact-about-toggle" onClick={() => setShowExtra((value) => !value)}>
-            {showExtra ? "Hide about Savvix" : "What is Savvix?"}
-          </button>
-          {showExtra && <div className="contact-about">Savvix connects students with one another, educators and professionals through collaborative learning, shared academic resources and practical career guidance.</div>}
-        </section>
-        <section className="contact-form-card" aria-labelledby="contact-heading">
-          <div className="contact-form-heading">
-            <span>WE'RE LISTENING</span>
-            <h2 id="contact-heading">Send a message</h2>
-            <p>Fill in the details and we'll get back to you.</p>
-          </div>
+
+          <h1 id="contact-heading">Talk to <span>us.</span></h1>
+          <p className="contact-lead">
+            Got an idea, feedback, or need a hand with something? Drop us a message.
+          </p>
+
           <form ref={formRef} onSubmit={sendEmail} className="contact-form">
-            <label>Your name
-              <input type="text" name="from_name" placeholder="e.g. Alex Banda" autoComplete="name" maxLength={100} required />
+            <div className="contact-field-row">
+              <label>
+                <span>Your name</span>
+                <input type="text" name="from_name" placeholder="Name" autoComplete="name" maxLength={100} required />
+              </label>
+              <label>
+                <span>Email address</span>
+                <input type="email" name="from_email" placeholder="you@example.com" autoComplete="email" maxLength={254} required />
+              </label>
+            </div>
+
+            <label>
+              <span>Phone contact <em>OPTIONAL</em></span>
+              <input type="tel" name="phone" placeholder="+265" autoComplete="tel" maxLength={40} />
             </label>
-            <label>Email address
-              <input type="email" name="from_email" placeholder="you@example.com" autoComplete="email" maxLength={254} required />
+
+            <label>
+              <span>Your message</span>
+              <textarea name="message" placeholder="Write your message here..." rows={5} minLength={5} maxLength={5000} required />
             </label>
-            <label>Phone number <span className="contact-optional">Optional</span>
-              <input type="tel" name="phone" placeholder="+265…" autoComplete="tel" maxLength={40} />
-            </label>
-            <label>Your message
-              <textarea name="message" placeholder="Tell us what's on your mind…" rows={5} minLength={5} maxLength={5000} required />
-            </label>
-            {status.message && <p className={"contact-status " + status.type} role={status.type === "error" ? "alert" : "status"}>{status.message}</p>}
-            <button type="submit" className="contact-submit" disabled={sending}>
-              {sending ? "Sending message…" : "Send message"} <span aria-hidden="true">↗</span>
+
+            {status.message && (
+              <p className={"contact-status " + status.type} role={status.type === "error" ? "alert" : "status"}>
+                {status.message}
+              </p>
+            )}
+
+            <button type="submit" className="contact-send" disabled={sending}>
+              <span>{sending ? "Sending..." : "Send message"}</span>
+              <span className="contact-send-arrow" aria-hidden="true">↗</span>
             </button>
-            <p className="contact-privacy">Your details are used only to respond to your enquiry.</p>
           </form>
+
+          <div className="contact-card-footer">
+            <span>OR REACH US DIRECTLY</span>
+            <div className="contact-email-links">
+              <a href="mailto:cozmicksavvy@gmail.com">cozmicksavvy@gmail.com</a>
+              <a href="mailto:bsavestar@gmail.com">bsavestar@gmail.com</a>
+              <a href="mailto:wasambo@gmail.com">wasambo@gmail.com</a>
+            </div>
+          </div>
+
+          <button type="button" className="contact-more" onClick={() => setShowExtra(true)}>
+            A little more about Savvix <span aria-hidden="true">＋</span>
+          </button>
         </section>
+
+        <p className="contact-footnote">MADE FOR THE CURIOUS. BUILT FOR WHAT'S NEXT.</p>
       </div>
+
+      {showExtra && (
+        <div className="contact-info-backdrop" role="presentation" onClick={() => setShowExtra(false)}>
+          <section className="contact-info-panel" role="dialog" aria-modal="true" aria-labelledby="contact-info-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="contact-info-close" onClick={() => setShowExtra(false)} aria-label="Close about Savvix">×</button>
+            <span className="contact-eyebrow"><i /> THE IDEA</span>
+            <h2 id="contact-info-title">More about <span>Savvix.</span></h2>
+            <p>Savvix is a space for students to learn together, share knowledge and connect with people who can help shape their next step.</p>
+            <p>From collaborative communities and academic resources to guidance from educators and professionals, the goal is simple: make learning and opportunity easier to reach.</p>
+            <div className="contact-info-rule" />
+            <h3>Who is it for?</h3>
+            <p>Students, curious minds, builders and anyone looking to turn an idea into something real.</p>
+            <button type="button" className="contact-info-back" onClick={() => setShowExtra(false)}>← Back to contact</button>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
