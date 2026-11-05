@@ -70,6 +70,10 @@ export default function Contact() {
             Got an idea, feedback, or need a hand with something? Drop us a message.
           </p>
 
+          <button type="button" className="contact-more" onClick={() => setShowExtra(true)}>
+            More About Us <span aria-hidden="true">+</span>
+          </button>
+
           <form ref={formRef} onSubmit={sendEmail} className="contact-form">
             <div className="contact-field-row">
               <label>
@@ -113,9 +117,6 @@ export default function Contact() {
             </div>
           </div>
 
-          <button type="button" className="contact-more" onClick={() => setShowExtra(true)}>
-            A little more about Savvix <span aria-hidden="true">＋</span>
-          </button>
         </section>
 
         <p className="contact-footnote">MADE FOR THE CURIOUS. BUILT FOR WHAT'S NEXT.</p>
