@@ -33,8 +33,10 @@ export default function AI() {
   useEffect(() => {
     let active = true;
 
+    let loadSequence = 0;
     const loadMessagesForUser = async (userId) => {
       if (!userId || !active) return;
+      const currentLoad = ++loadSequence;
       setIsLoadingHistory(true);
       setMessages([WELCOME_MESSAGE]);
 
@@ -57,17 +59,18 @@ export default function AI() {
           .from("ai_chat_messages")
           .select("client_message_id, sender, content, created_at")
           .eq("user_id", userId)
-          .order("created_at", { ascending: true })
+          .order("created_at", { ascending: false })
           .limit(200);
 
         if (error) throw error;
 
+        // Fetch the most recent 200 rows, then restore chronological display order.
         const databaseMessages = (data || []).map((item) => ({
           id: item.client_message_id,
           sender: item.sender,
           text: item.content,
           created_at: item.created_at,
-        }));
+        })).reverse();
 
         const knownIds = new Set(databaseMessages.map((item) => item.id));
         const localOnly = localMessages.filter((item) => !knownIds.has(String(item.id)));
@@ -95,32 +98,42 @@ export default function AI() {
           .slice(-200)
           .map(({ id, sender, text }) => ({ id, sender, text }));
 
-        if (active) {
+        if (active && currentLoad === loadSequence) {
           setMessages(unique.length ? unique : [WELCOME_MESSAGE]);
           localStorage.setItem(storageKey, JSON.stringify(unique));
         }
       } catch (error) {
         console.error("Failed to load shared AI history:", error);
-        if (active && localMessages.length) setMessages(localMessages);
-        else if (active) setMessages([WELCOME_MESSAGE]);
+        if (active && currentLoad === loadSequence && localMessages.length) setMessages(localMessages);
+        else if (active && currentLoad === loadSequence) setMessages([WELCOME_MESSAGE]);
       } finally {
-        if (active) setIsLoadingHistory(false);
+        if (active && currentLoad === loadSequence) setIsLoadingHistory(false);
       }
     };
+
+    let loadedUserId = null;
 
     const applySession = (session) => {
       const nextUid = session?.user?.id || null;
       setUid(nextUid);
+
       if (nextUid) {
+        if (loadedUserId === nextUid) return;
+        loadedUserId = nextUid;
         loadMessagesForUser(nextUid);
       } else {
+        loadedUserId = null;
+        loadSequence += 1;
         setMessages([WELCOME_MESSAGE]);
         setIsLoadingHistory(false);
       }
     };
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      applySession(session);
+      // Defer Supabase queries until after the auth callback releases its internal lock.
+      Promise.resolve().then(() => {
+        if (active) applySession(session);
+      });
     });
 
     supabase.auth.getSession().then(({ data, error }) => {
@@ -146,21 +159,26 @@ export default function AI() {
       console.warn("Local AI history backup failed:", error);
     }
 
-    const { error } = await supabase.from("ai_chat_messages").insert({
-      user_id: userId,
-      client_message_id: String(message.id),
-      sender: message.sender,
-      content: message.text,
-    });
-    if (error && error.code !== "23505") {
+    try {
+      const { error } = await supabase.from("ai_chat_messages").insert({
+        user_id: userId,
+        client_message_id: String(message.id),
+        sender: message.sender,
+        content: message.text,
+      });
+      if (error && error.code !== "23505") {
+        console.error("Could not save AI message to shared history:", error);
+      }
+    } catch (error) {
       console.error("Could not save AI message to shared history:", error);
     }
   };
 
-  const addMessage = (sender, text) => {
+  const addMessage = async (sender, text) => {
     const newMsg = { sender, text, id: Date.now() + "-" + Math.random().toString(36).slice(2) };
     setMessages((previous) => [...previous, newMsg]);
-    if (uid) saveMessage(uid, newMsg);
+    if (uid) await saveMessage(uid, newMsg);
+    return newMsg;
   };
 
   const adjustTextareaHeight = () => {
@@ -227,15 +245,15 @@ export default function AI() {
     const text = input.trim();
     if (!text || isTyping || isLoadingHistory) return;
 
-    addMessage("user", text);
     setInput("");
     if (inputRef.current) {
       inputRef.current.style.height = "auto";
       inputRef.current.style.overflowY = "hidden";
     }
 
+    await addMessage("user", text);
     const reply = await getAIResponse(text);
-    addMessage("bot", reply);
+    await addMessage("bot", reply);
   };
 
   const onKeyDown = (event) => {
