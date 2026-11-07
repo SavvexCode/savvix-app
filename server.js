@@ -850,6 +850,14 @@ const __dirname = path.dirname(__filename);
 const distPath = path.join(__dirname, "dist");
 
 if (fs.existsSync(distPath)) {
+  app.get("/downloads/savvix-android.apk", (_req, res) => {
+    const apkPath = path.join(distPath, "downloads", "savvix-android.apk");
+    if (!fs.existsSync(apkPath)) {
+      return res.status(404).send("Savvix Android download is not available yet.");
+    }
+    return res.download(apkPath, "Savvix-Android.apk");
+  });
+
   app.use(express.static(distPath));
   app.get(/.*/, (req, res) => {
     res.sendFile(path.join(distPath, "index.html"));
