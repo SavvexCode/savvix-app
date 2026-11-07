@@ -1,0 +1,181 @@
+.savvix-install-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(0, 0, 0, .72);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  animation: savvix-install-fade .2s ease-out;
+}
+
+.savvix-install-dialog {
+  position: relative;
+  width: min(100%, 390px);
+  padding: 34px 30px 25px;
+  overflow: hidden;
+  border: 1px solid rgba(165, 181, 173, .24);
+  border-radius: 18px;
+  color: #f5f5f5;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(122, 155, 145, .16), transparent 58%),
+    #111313;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .55);
+  text-align: center;
+  animation: savvix-install-rise .24s ease-out;
+}
+
+.savvix-install-close {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #aaa;
+  background: rgba(255, 255, 255, .07);
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.savvix-install-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .13);
+}
+
+.savvix-install-icon {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  margin: 0 auto 19px;
+  border: 1px solid rgba(165, 181, 173, .38);
+  border-radius: 17px;
+  color: #f4f4f4;
+  background: linear-gradient(145deg, #26342e, #121816);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .25);
+}
+
+.savvix-install-icon > span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 36px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: -.09em;
+}
+
+.savvix-install-icon > span > span {
+  color: #a5b5ad;
+}
+
+.savvix-install-eyebrow {
+  margin: 0 0 9px;
+  color: #a5b5ad;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+
+.savvix-install-dialog h2 {
+  margin: 0;
+  color: #f7f7f7;
+  font-size: clamp(1.65rem, 6vw, 2rem);
+  letter-spacing: -.055em;
+}
+
+.savvix-install-dialog > p:not(.savvix-install-eyebrow):not(.savvix-install-note) {
+  max-width: 290px;
+  margin: 12px auto 23px;
+  color: #a7aaa8;
+  font-size: .92rem;
+  line-height: 1.6;
+}
+
+.savvix-install-download {
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  color: #101412;
+  background: #a5b5ad;
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .18s ease, transform .18s ease;
+}
+
+.savvix-install-download:hover {
+  transform: translateY(-1px);
+  background: #bdc9c2;
+}
+
+.savvix-install-download span {
+  font-size: 1.15rem;
+}
+
+.savvix-install-later {
+  margin-top: 15px;
+  padding: 7px 12px;
+  border: 0;
+  color: #a5aaa6;
+  background: transparent;
+  font: inherit;
+  font-size: .83rem;
+  cursor: pointer;
+}
+
+.savvix-install-later:hover {
+  color: #fff;
+}
+
+.savvix-install-note {
+  margin: 13px 0 0;
+  color: #656d68;
+  font-size: .7rem;
+  letter-spacing: .03em;
+}
+
+.savvix-install-close:focus-visible,
+.savvix-install-download:focus-visible,
+.savvix-install-later:focus-visible {
+  outline: 2px solid #a5b5ad;
+  outline-offset: 3px;
+}
+
+@keyframes savvix-install-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes savvix-install-rise {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 420px) {
+  .savvix-install-dialog {
+    padding: 31px 23px 22px;
+    border-radius: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .savvix-install-backdrop,
+  .savvix-install-dialog {
+    animation: none;
+  }
+
+  .savvix-install-download {
+    transition: none;
+  }
+}
