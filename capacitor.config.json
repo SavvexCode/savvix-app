@@ -1,0 +1,8 @@
+{
+  "appId": "com.savvix.app",
+  "appName": "Savvix",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
