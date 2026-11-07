@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Savvix</string>
+    <string name="title_activity_main">Savvix</string>
+    <string name="package_name">com.savvix.app</string>
+    <string name="custom_url_scheme">com.savvix.app</string>
+</resources>

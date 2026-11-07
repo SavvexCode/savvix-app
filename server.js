@@ -31,7 +31,7 @@ app.use(
   cors({
     origin: "*",
     methods: ["GET", "POST"],
-    allowedHeaders: ["Content-Type", "x-admin-key", "x-user-id"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-admin-key"],
   })
 );
 app.use(bodyParser.json());
@@ -232,9 +232,35 @@ function recordAndCheckRate(userId) {
 }
 
 // -------------------- API: ask --------------------
+async function getAuthenticatedSupabaseUser(req) {
+  const authorization = req.headers.authorization || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+
+  if (!token || !supabaseUrl || !publicKey) return null;
+
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: publicKey, Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return user?.id ? user : null;
+  } catch (error) {
+    console.error("Supabase token verification failed:", error.message);
+    return null;
+  }
+}
+
 app.post("/api/ask", async (req, res) => {
   const promptRaw = req.body?.prompt;
-  const userId = req.body?.userId || req.headers["x-user-id"] || "guest";
+  const authenticatedUser = await getAuthenticatedSupabaseUser(req);
+  if (!authenticatedUser) {
+    const configured = Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) && Boolean(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY);
+    return res.status(configured ? 401 : 503).json({ error: configured ? "Please sign in again to use Savvix AI." : "AI authentication is not configured on the server." });
+  }
+  const userId = authenticatedUser.id;
 
   if (!promptRaw) return res.status(400).json({ error: "No prompt provided" });
 
@@ -242,7 +268,7 @@ app.post("/api/ask", async (req, res) => {
 
   // simple rate-check
   if (!recordAndCheckRate(userId)) {
-    return res.status(429).json({ error: "Too many requests. Slow down." });
+    return res.status(429).json({ error: "Too many requests. Slow down.", code: "AI_RATE_LIMIT", retryable: true });
   }
 
   // load per-user memory and inject into localBrain
@@ -269,7 +295,7 @@ app.post("/api/ask", async (req, res) => {
 
   // 2) Call Gemini
   try {
-    const finalPrompt = buildFinalPrompt(promptRaw, userMemory);
+    const finalPrompt = buildFinalPrompt(promptRaw, { ...userMemory, convo: [...(userMemory.convo || []), String(req.body?.convo || "").slice(-3000)] });
     const rawText = await callGemini(finalPrompt);
     // avoid adding signature when user asked for long text (heuristic)
     const styled = applySavvixAccent(rawText, { noSignature: rawText.length > 1200 });
@@ -283,8 +309,15 @@ app.post("/api/ask", async (req, res) => {
 
     return res.json({ text: styled, source: "gemini" });
   } catch (err) {
-    console.error("AI error:", err?.message || err);
-    return res.status(500).json({ error: "AI request failed", details: String(err) });
+    const errorMessage = String(err?.message || err);
+    console.error("AI provider error:", errorMessage.slice(0, 500));
+    if (/Gemini HTTP 429|quota|resource_exhausted/i.test(errorMessage)) {
+      return res.status(503).json({ error: "Savvix AI has temporarily reached its provider limit. Please try again later.", code: "AI_PROVIDER_QUOTA", retryable: true });
+    }
+    if (/Gemini HTTP (401|403)|API_KEY_INVALID|API key not valid/i.test(errorMessage)) {
+      return res.status(502).json({ error: "Savvix AI provider authentication is misconfigured. The service owner needs to check the AI key.", code: "AI_PROVIDER_AUTH", retryable: false });
+    }
+    return res.status(502).json({ error: "Savvix AI could not get a response from its provider. Please try again.", code: "AI_PROVIDER_ERROR", retryable: true });
   }
 });
 
@@ -822,28 +855,8 @@ if (fs.existsSync(distPath)) {
     res.sendFile(path.join(distPath, "index.html"));
   });
 }
-app.post("/api/gemini",async(req,res)=>{
-  try{
-    const{prompt}=req.body;
-
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key="+process.env.GEMINI_API_KEY,
-      {
-        method:"post",
-        headers:{
-          "content-Type":"application/json"
-        },
-        body:JSON.stringify({
-          contents:[{parts:[{text:prompt }]}]
-        })
-      }
-    );
-    const data=await response.json();
-    res.json(data);
-  } catch(err){
-    res.status(500).json({error:"Gemini failed"});
-  }
-  }
-);
+// The unused legacy /api/gemini endpoint was removed. AI requests must use
+// /api/ask, which verifies Supabase authentication and applies per-user limits.
 
 // -------------------- Start server --------------------
 app.listen(PORT, () => {

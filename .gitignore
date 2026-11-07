@@ -38,4 +38,13 @@ firebase.json
 
 vite.config.js
 
-supabasepassword = 2#!pmR%+tYyX4sk
+# Ignore every environment file except the safe template
+.env.*
+!.env.example
+
+# Capacitor / Android generated files
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+android/app/src/main/assets/
