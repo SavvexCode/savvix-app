@@ -1,60 +1,67 @@
-// App.jsx
-import React from "react";
+﻿import React, { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
-
-import Landing from "./pages/Landing";
-import Home from "./pages/Home";
 import InstallAppPrompt from "./components/InstallAppPrompt";
+import "./App.css";
 
-import CommunityLayout from "./pages/Community/CommunityLayout.jsx";
-import CommunityHome from "./pages/Community/CommunityHome.jsx";
-//import CommunityVerify from "./components/Community/CommunityVerify.jsx";
-
-import AIMode from "./pages/AIMode/AIMode.jsx";
-import Contact from "./pages/Contact/Contact.jsx";
-
-import SettingsLayout from "./pages/Settings/SettingsLayout.jsx";
-import Profile from "./pages/Settings/Profile/Profile.jsx";
-import Security from "./pages/Settings/Security.jsx";
-import AiSettings from "./pages/Settings/AiSettings/AiSettings.jsx";
-import Privacy from "./pages/Settings/Privacy.jsx";
-import DeleteAccount from "./pages/Settings/DeleteAccount.jsx";
-import Chat from "./pages/Community/chat/Chat.jsx";
-import CommunityPlaceholder from "./pages/Community/CommunityPlaceholder.jsx";
-import MoltbookAdmin from "./pages/Admin/MoltbookAdmin.jsx";
+// Load each screen only when its route is visited. This keeps the initial
+// landing-page download lighter, especially on mobile connections.
+const Landing = lazy(() => import("./pages/Landing"));
+const Home = lazy(() => import("./pages/Home"));
+const CommunityLayout = lazy(() => import("./pages/Community/CommunityLayout.jsx"));
+const CommunityHome = lazy(() => import("./pages/Community/CommunityHome.jsx"));
+const AIMode = lazy(() => import("./pages/AIMode/AIMode.jsx"));
+const Contact = lazy(() => import("./pages/Contact/Contact.jsx"));
+const SettingsLayout = lazy(() => import("./pages/Settings/SettingsLayout.jsx"));
+const Profile = lazy(() => import("./pages/Settings/Profile/Profile.jsx"));
+const Security = lazy(() => import("./pages/Settings/Security.jsx"));
+const AiSettings = lazy(() => import("./pages/Settings/AiSettings/AiSettings.jsx"));
+const Privacy = lazy(() => import("./pages/Settings/Privacy.jsx"));
+const DeleteAccount = lazy(() => import("./pages/Settings/DeleteAccount.jsx"));
+const Chat = lazy(() => import("./pages/Community/chat/Chat.jsx"));
+const CommunityPlaceholder = lazy(() => import("./pages/Community/CommunityPlaceholder.jsx"));
+const MoltbookAdmin = lazy(() => import("./pages/Admin/MoltbookAdmin.jsx"));
 
 export default function App() {
   return (
     <>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/home" element={<Home />} />
+      <Suspense
+        fallback={
+          <div className="app-route-loading" role="status" aria-live="polite">
+            <span className="app-route-loading-mark" aria-hidden="true" />
+            <span>Loading Savvix…</span>
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/home" element={<Home />} />
 
-        {/* COMMUNITY ROUTES */}
-        <Route path="/community/*" element={<CommunityLayout />}>
-          <Route index element={<CommunityHome />} />
-          <Route path="chat" element={<Chat />} />
-          <Route path="chat/:id" element={<Chat />} />
-          <Route path="groups" element={<CommunityPlaceholder section="Groups" />} />
-          <Route path="resources" element={<CommunityPlaceholder section="Resources" />} />
-        </Route>
+          {/* COMMUNITY ROUTES */}
+          <Route path="/community/*" element={<CommunityLayout />}>
+            <Route index element={<CommunityHome />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="chat/:id" element={<Chat />} />
+            <Route path="groups" element={<CommunityPlaceholder section="Groups" />} />
+            <Route path="resources" element={<CommunityPlaceholder section="Resources" />} />
+          </Route>
 
-        {/* Private operations route; not linked from student navigation. */}
-        <Route path="/admin/moltbook" element={<MoltbookAdmin />} />
+          {/* Private operations route; not linked from student navigation. */}
+          <Route path="/admin/moltbook" element={<MoltbookAdmin />} />
 
-        <Route path="/ai" element={<AIMode />} />
-        <Route path="/contact" element={<Contact />} />
+          <Route path="/ai" element={<AIMode />} />
+          <Route path="/contact" element={<Contact />} />
 
-        {/* SETTINGS */}
-        <Route path="/settings/*" element={<SettingsLayout />}>
-          <Route index element={<Profile />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="security" element={<Security />} />
-          <Route path="ai" element={<AiSettings />} />
-          <Route path="privacy" element={<Privacy />} />
-          <Route path="delete" element={<DeleteAccount />} />
-        </Route>
-      </Routes>
+          {/* SETTINGS */}
+          <Route path="/settings/*" element={<SettingsLayout />}>
+            <Route index element={<Profile />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="security" element={<Security />} />
+            <Route path="ai" element={<AiSettings />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="delete" element={<DeleteAccount />} />
+          </Route>
+        </Routes>
+      </Suspense>
 
       <InstallAppPrompt />
     </>
