@@ -1,9 +1,9 @@
-self.addEventListener("install", () => {
-    //force new version activation
-    self.skipWaiting();
+self.addEventListener("install", (event) => {
+  // Activate the updated Savvix worker as soon as it has installed.
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
-    //take control of all clients fast
-    event.waituntil(client.claim());
+  // Correctly claim open tabs so the active worker controls the app scope.
+  event.waitUntil(self.clients.claim());
 });

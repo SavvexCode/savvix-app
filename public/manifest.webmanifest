@@ -1,10 +1,12 @@
 {
-  "oriantation": "portrait-primary",
+  "id": "/",
   "name": "Savvix",
   "short_name": "Savvix",
   "description": "Savvix — your smart assistant",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "theme_color": "#000000",
   "background_color": "#000000",
   "icons": [
