@@ -179,3 +179,16 @@
     transition: none;
   }
 }
+
+.savvix-install-download {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.savvix-install-download:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 3px;
+}
