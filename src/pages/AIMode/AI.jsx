@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from "react";
 import "./AI.css";
 import { supabase } from "../../lib/supabaseClient";
 import { apiUrl } from "../../lib/api";
+import { DEFAULT_USER_PREFERENCES, loadUserPreferences } from "../../lib/userPreferences";
+import { createPost } from "../../lib/Community/posts";
 import { useNavigate } from "react-router-dom";
 
 const WELCOME_MESSAGE = {
@@ -25,6 +27,10 @@ export default function AI() {
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
   const [uid, setUid] = useState(null);
+  const [preferences, setPreferences] = useState(DEFAULT_USER_PREFERENCES);
+  const [sharingMessageId, setSharingMessageId] = useState(null);
+  const [sharedMessageIds, setSharedMessageIds] = useState([]);
+  const [shareNotice, setShareNotice] = useState("");
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -39,6 +45,30 @@ export default function AI() {
       const currentLoad = ++loadSequence;
       setIsLoadingHistory(true);
       setMessages([WELCOME_MESSAGE]);
+
+      let loadedPreferences = DEFAULT_USER_PREFERENCES;
+      try {
+        const result = await loadUserPreferences();
+        loadedPreferences = result.preferences;
+        if (active && currentLoad === loadSequence) setPreferences(loadedPreferences);
+      } catch (preferenceError) {
+        console.warn("Could not load AI preferences; disabling history for this session:", preferenceError);
+        loadedPreferences = {
+          ...DEFAULT_USER_PREFERENCES,
+          ai: { ...DEFAULT_USER_PREFERENCES.ai, memoryOn: false },
+          community: { ...DEFAULT_USER_PREFERENCES.community },
+          privacy: { ...DEFAULT_USER_PREFERENCES.privacy, privacyMode: true, personalization: false, tracking: false, forgetAfterSession: true },
+        };
+        if (active && currentLoad === loadSequence) setPreferences(loadedPreferences);
+      }
+
+      const privacy = loadedPreferences.privacy || {};
+      const noHistory = !privacy.tracking || privacy.privacyMode || privacy.forgetAfterSession;
+      if (noHistory) {
+        if (active && currentLoad === loadSequence) setMessages([WELCOME_MESSAGE]);
+        if (active && currentLoad === loadSequence) setIsLoadingHistory(false);
+        return;
+      }
 
       const storageKey = "savvix_ai_messages_" + userId;
       let localMessages = [];
@@ -55,8 +85,7 @@ export default function AI() {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("ai_chat_messages")
+        const { data, error } = await supabase.from("ai_chat_messages")
           .select("client_message_id, sender, content, created_at")
           .eq("user_id", userId)
           .order("created_at", { ascending: false })
@@ -150,6 +179,9 @@ export default function AI() {
   const saveMessage = async (userId, message) => {
     if (!userId || !message?.id) return;
     const storageKey = "savvix_ai_messages_" + userId;
+    const privacy = preferences.privacy || {};
+    if (!privacy.tracking || privacy.privacyMode || privacy.forgetAfterSession) return;
+
     try {
       const current = JSON.parse(localStorage.getItem(storageKey) || "[]");
       const next = current.filter((item) => String(item.id) !== String(message.id));
@@ -208,7 +240,7 @@ export default function AI() {
           "Content-Type": "application/json",
           Authorization: "Bearer " + session.access_token,
         },
-        body: JSON.stringify({ prompt: text, convo: convoSnippet() }),
+        body: JSON.stringify({ prompt: text, convo: preferences.privacy.personalization && !preferences.privacy.privacyMode ? convoSnippet() : "" }),
       });
 
       let payload = {};
@@ -238,6 +270,21 @@ export default function AI() {
       return "I couldn't reach Savvix AI. Check your connection and try again.";
     } finally {
       setIsTyping(false);
+    }
+  };
+
+  const handleShareToCommunity = async (message) => {
+    if (!uid || !message?.text || !preferences.community.aiGeneratedSync) return;
+    setSharingMessageId(message.id);
+    setShareNotice("");
+    try {
+      await createPost({ content: message.text });
+      setSharedMessageIds((current) => [...current, message.id]);
+      setShareNotice("AI response shared with the Community.");
+    } catch (error) {
+      setShareNotice(error.message || "Could not share this response.");
+    } finally {
+      setSharingMessageId(null);
     }
   };
 
@@ -280,12 +327,18 @@ export default function AI() {
       </header>
 
       <div className="ai-chat-area">
+        {shareNotice && <div className="ai-share-notice" role="status" aria-live="polite">{shareNotice}</div>}
         {isLoadingHistory && (
           <div className="ai-msg ai-bot"><div className="bubble">Restoring your chat...</div></div>
         )}
         {messages.map((message) => (
           <div key={message.id} className={"ai-msg " + (message.sender === "bot" ? "ai-bot" : "ai-user")}>
             <div className="bubble">{message.text}</div>
+            {message.sender === "bot" && message.id !== WELCOME_MESSAGE.id && preferences.community.aiGeneratedSync && (
+              <button type="button" className="ai-share-community" onClick={() => handleShareToCommunity(message)} disabled={sharingMessageId === message.id || sharedMessageIds.includes(message.id)}>
+                {sharingMessageId === message.id ? "Sharing..." : sharedMessageIds.includes(message.id) ? "Shared to Community" : "Share to Community"}
+              </button>
+            )}
           </div>
         ))}
 

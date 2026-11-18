@@ -7,6 +7,7 @@ import ChatHeader from "./ChatHeader";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
 import { supabase } from "../../../lib/supabaseClient";
+import { loadUserPreferences } from "../../../lib/userPreferences";
 
 export default function Chat() {
   const navigate = useNavigate();
@@ -19,8 +20,17 @@ export default function Chat() {
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [error, setError] = useState("");
   const [remoteTyping, setRemoteTyping] = useState(false);
+  const [showTypingStatus, setShowTypingStatus] = useState(false);
   const realtimeChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
+
+  useEffect(() => {
+    let mounted = true;
+    loadUserPreferences().then(({ preferences }) => {
+      if (mounted) setShowTypingStatus(preferences.privacy.onlineStatus);
+    }).catch((error) => { console.warn("Could not load chat privacy settings:", error); if (mounted) setShowTypingStatus(false); });
+    return () => { mounted = false; };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -211,7 +221,7 @@ export default function Chat() {
   }
 
   function handleTyping(value) {
-    if (!activeChat || !currentUser || !realtimeChannelRef.current) return;
+    if (!showTypingStatus || !activeChat || !currentUser || !realtimeChannelRef.current) return;
     realtimeChannelRef.current.send({
       type: "broadcast", event: "typing",
       payload: { senderId: currentUser.id, typing: Boolean(value) },

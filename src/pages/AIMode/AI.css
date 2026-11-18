@@ -236,3 +236,43 @@
   .ai-bottom-bar { gap: 6px; padding: 8px; }
   .attach-btn, .mic-btn { padding: 4px; }
 }
+
+
+.ai-share-community {
+  align-self: flex-start;
+  margin: 6px 0 2px 4px;
+  padding: 7px 12px;
+  min-height: 32px;
+  border: 1px solid rgba(0, 255, 209, .24);
+  border-radius: 999px;
+  background: rgba(0, 255, 209, .055);
+  color: #91e8d7;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.ai-share-community:hover:not(:disabled) {
+  background: rgba(0, 255, 209, .12);
+  border-color: rgba(0, 255, 209, .5);
+  transform: translateY(-1px);
+}
+.ai-share-community:disabled { opacity: .55; cursor: wait; }
+.ai-share-community:focus-visible { outline: 2px solid #00ffd1; outline-offset: 3px; }
+.ai-share-notice {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  width: fit-content;
+  max-width: min(90%, 420px);
+  margin: 8px auto 12px;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 255, 209, .22);
+  border-radius: 10px;
+  background: rgba(5, 22, 21, .94);
+  color: #a8eadc;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ai-msg.ai-bot { align-items: flex-start; flex-direction: column; }
