@@ -102,7 +102,7 @@ export default function CommunityPlaceholder({ section = "Community" }) {
   }
 
   return (
-    <main className="community community-section-page">
+    <main className={`community community-section-page ${isGroups ? "groups-page" : ""}`}>
       <header className="community-section-heading">
         <div>
           <span className="section-eyebrow">SAVVIX Â· {section.toUpperCase()}</span>
@@ -117,11 +117,11 @@ export default function CommunityPlaceholder({ section = "Community" }) {
       {notice && <p className="section-notice" role="status">{notice}</p>}
       {error && <p className="section-error" role="alert">{error}</p>}
 
-      {!isGroups && !loading && items.length > 0 && (
-        <div className="resource-tools" aria-label="Filter resources">
+      {!loading && items.length > 0 && (
+        <div className={`resource-tools ${isGroups ? "groups-tools" : ""}`} aria-label={isGroups ? "Find a study group" : "Filter resources"}>
           <label className="resource-search">
-            <span>Search resources</span>
-            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search notes, tutorials, links…" />
+            <span>{isGroups ? "Find a group" : "Search resources"}</span>
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isGroups ? "Search by group name, subject or focus…" : "Search notes, tutorials, links…"} />
           </label>
           <label className="resource-filter">
             <span>Subject</span>
@@ -129,7 +129,7 @@ export default function CommunityPlaceholder({ section = "Community" }) {
               {subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
             </select>
           </label>
-          <span className="resource-count">{visibleItems.length} of {items.length} resources</span>
+          <span className="resource-count">{visibleItems.length} of {items.length} {isGroups ? "groups" : "resources"}</span>
         </div>
       )}
 
@@ -160,7 +160,7 @@ export default function CommunityPlaceholder({ section = "Community" }) {
           </section>
         ) : (
           <section className="community-section-grid">
-            {visibleItems.length === 0 ? <p className="resource-no-results">No resources match those filters. Try another search or subject.</p> : visibleItems.map((item) => (
+            {visibleItems.length === 0 ? <p className="resource-no-results">No {isGroups ? "groups" : "resources"} match those filters. Try another search or subject.</p> : visibleItems.map((item) => (
               <article className="community-section-card" key={item.id}>
                 <div className="community-section-card-top">
                   <span className="community-section-tag">{item.subject || "General"}</span>
@@ -171,8 +171,8 @@ export default function CommunityPlaceholder({ section = "Community" }) {
                 {isGroups ? (
                   <div className="community-section-card-footer">
                     <span>Study together Â· Savvix</span>
-                    <button type="button" className="open-group-button" onClick={() => navigate("/community/groups/" + item.id)}>Open group ↗</button>
-                    <button type="button" className={memberships.has(item.id) ? "joined" : ""} onClick={() => toggleMembership(item.id)} disabled={busy}>
+                    <button type="button" className="open-group-button" onClick={() => navigate("/community/groups/" + item.id)}>Open group <span aria-hidden="true">↗</span></button>
+                    <button type="button" className={`group-join-button ${memberships.has(item.id) ? "joined" : ""}`} onClick={() => toggleMembership(item.id)} disabled={busy}>
                       {memberships.has(item.id) ? "Joined âœ“" : "Join group"}
                     </button>
                   </div>
