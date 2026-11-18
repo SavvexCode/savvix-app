@@ -75,3 +75,6 @@
   .community-comments { border-color: rgba(190,215,201,.18); border-radius: 18px 18px 0 0; }
   .community-comments-form { align-items: center; }
 }
+
+.community-comment-avatar { overflow: hidden; flex: 0 0 36px; }
+.community-comment-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
