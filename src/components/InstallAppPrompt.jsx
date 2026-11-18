@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import "./InstallAppPrompt.css";
 
-const DISMISS_KEY = "savvixInstallPromptDismissedUntil";
+const DISMISS_KEY = "savvixPwaInstallPromptDismissedUntil";
 const INSTALLED_KEY = "savvixPwaInstalled";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000;
 
@@ -199,7 +199,7 @@ export default function InstallAppPrompt() {
         <button className="savvix-install-later" type="button" onClick={dismiss}>
           Maybe later
         </button>
-        <p className="savvix-install-note">Free Ã‚Â· Works on mobile and desktop</p>
+        <p className="savvix-install-note">Free Ãƒâ€šÃ‚Â· Works on mobile and desktop</p>
       </section>
     </div>
   );
