@@ -161,23 +161,26 @@ export default function CommunityPlaceholder({ section = "Community" }) {
         ) : (
           <section className="community-section-grid">
             {visibleItems.length === 0 ? <p className="resource-no-results">No {isGroups ? "groups" : "resources"} match those filters. Try another search or subject.</p> : visibleItems.map((item) => (
-              <article className="community-section-card" key={item.id}>
+              <article className={`community-section-card ${isGroups ? "study-group-card" : ""}`} key={item.id}>
                 <div className="community-section-card-top">
                   <span className="community-section-tag">{item.subject || "General"}</span>
                   <time>{new Date(item.created_at).toLocaleDateString()}</time>
                 </div>
+                {isGroups && <div className="study-group-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>}
                 <h2>{isGroups ? item.name : item.title}</h2>
                 {item.description && <p>{item.description}</p>}
                 {isGroups ? (
                   <div className="community-section-card-footer">
-                    <span>Study together Â· Savvix</span>
-                    <button type="button" className="open-group-button" onClick={() => navigate("/community/groups/" + item.id)}>Open group <span aria-hidden="true">↗</span></button>
-                    <button type="button" className={`group-join-button ${memberships.has(item.id) ? "joined" : ""}`} onClick={() => toggleMembership(item.id)} disabled={busy}>
-                      {memberships.has(item.id) ? "Joined âœ“" : "Join group"}
-                    </button>
+                    <span className="study-group-caption">A place to learn together</span>
+                    <div className="study-group-actions">
+                      <button type="button" className="open-group-button" onClick={() => navigate("/community/groups/" + item.id)}>Enter group <span aria-hidden="true">?</span></button>
+                      <button type="button" className={`group-join-button ${memberships.has(item.id) ? "joined" : ""}`} onClick={() => toggleMembership(item.id)} disabled={busy}>
+                        {memberships.has(item.id) ? "? Joined" : "+ Join"}
+                      </button>
+                    </div>
                   </div>
                 ) : (
-                  <a className="community-resource-link" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open resource <span aria-hidden="true">â†—</span></a>
+                  <a className="community-resource-link" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open resource <span aria-hidden="true">?</span></a>
                 )}
               </article>
             ))}
