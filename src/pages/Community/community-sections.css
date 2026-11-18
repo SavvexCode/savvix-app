@@ -131,3 +131,42 @@
 .group-send-button{border-color:#73c9a5;border-radius:8px;color:#0a1710;background:#83d7b2;font-size:10px}
 .group-send-button:hover:not(:disabled){background:#a1e5c7}
 @media(max-width:700px){.group-detail-header{margin-top:9px;padding:15px}.group-message-list{padding:14px 11px}}
+
+/* Study groups: a calmer, editorial directory rather than generic dashboard tiles */
+.groups-page { min-height:100%; background:#0d100f; }
+.groups-page .community-section-heading { max-width:1050px; margin:34px auto 25px; padding:0 26px; }
+.groups-page .community-section-heading h1 { max-width:620px; font-size:clamp(32px,4.7vw,48px); line-height:1.02; letter-spacing:-.06em; }
+.groups-page .community-section-heading p { max-width:510px; font-size:13px; }
+.groups-page .section-create-button { min-height:42px; padding:0 17px; border:1px solid #78e0c8; border-radius:8px; background:#8ce8d1; color:#07110e; font-size:12px; font-weight:750; box-shadow:0 5px 22px rgba(72,210,177,.10); }
+.groups-page .resource-tools { max-width:998px; margin-bottom:22px; padding:0 2px 13px; border:0; border-bottom:1px solid #252c28; border-radius:0; background:transparent; }
+.groups-page .resource-tools input,.groups-page .resource-tools select { min-height:42px; border-color:#303a34; border-radius:8px; background:#121715; }
+.groups-page .community-section-grid { max-width:998px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.groups-page .community-section-card.study-group-card { display:grid; grid-template-columns:52px minmax(0,1fr); grid-template-rows:auto auto 1fr auto; column-gap:15px; min-height:206px; padding:17px 18px 14px; border:1px solid #29332e; border-radius:10px; background:#121715; box-shadow:none; transition:border-color .18s,background .18s; }
+.groups-page .community-section-card.study-group-card:hover { transform:none; border-color:#48685a; background:#151c18; }
+.groups-page .study-group-card .community-section-card-top { grid-column:1/-1; margin-bottom:14px; }
+.groups-page .study-group-card .community-section-tag { border:1px solid #354b40; border-radius:5px; background:#1b2922; color:#a9dfc8; font-size:9px; letter-spacing:.04em; text-transform:uppercase; }
+.groups-page .study-group-card .community-section-card-top time { color:#78867e; font-size:10px; }
+.groups-page .study-group-symbol { grid-column:1; grid-row:2/4; display:grid; place-items:center; width:50px; height:50px; border:1px solid #34483d; border-radius:10px; background:#1a2821; color:#8ddfc2; }
+.groups-page .study-group-symbol svg { width:24px; height:24px; }
+.groups-page .study-group-card h2 { grid-column:2; align-self:end; margin:1px 0 6px; color:#edf2ee; font-size:17px; font-weight:650; letter-spacing:-.035em; line-height:1.3; }
+.groups-page .study-group-card>p { grid-column:2; align-self:start; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:0 0 12px; color:#9ba69f; font-size:12px; line-height:1.6; }
+.groups-page .study-group-card .community-section-card-footer { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:13px; padding-top:12px; border-top:1px solid #29332e; }
+.groups-page .study-group-caption { color:#7e8d84; font-size:10px; }
+.groups-page .study-group-actions { display:flex; align-items:center; gap:7px; }
+.groups-page .study-group-actions button { min-height:34px; padding:0 12px; border:1px solid #35463d; border-radius:7px; background:#18211c; color:#c8d8cf; font-size:11px; font-weight:650; }
+.groups-page .study-group-actions button.open-group-button { border-color:#7bdcc3; background:#8ce8d1; color:#07120e; }
+.groups-page .study-group-actions button.open-group-button:hover { background:#b0f4e3; }
+.groups-page .study-group-actions button.group-join-button.joined { border-color:#355c49; background:#1a2b21; color:#9cdbb7; }
+.groups-page .study-group-actions button:disabled { opacity:.55; cursor:wait; }
+.groups-page .section-form { border-radius:10px; box-shadow:none; }
+@media(max-width:700px) {
+ .groups-page .community-section-heading { margin:23px auto 19px; padding:0 16px; }
+ .groups-page .community-section-heading h1 { max-width:340px; font-size:34px; }
+ .groups-page .resource-tools { margin:0 14px 18px; padding:0 0 12px; }
+ .groups-page .community-section-grid { grid-template-columns:1fr; padding:0 13px 20px; gap:9px; }
+ .groups-page .community-section-card.study-group-card { min-height:190px; padding:15px 14px 12px; column-gap:12px; }
+ .groups-page .study-group-symbol { width:44px; height:44px; }
+ .groups-page .study-group-card h2 { font-size:16px; }
+ .groups-page .study-group-card>p { font-size:11px; }
+ .groups-page .study-group-caption { flex-basis:100%; }
+}
