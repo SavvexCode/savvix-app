@@ -4,7 +4,7 @@ export const DEFAULT_USER_PREFERENCES = {
   ai: {
     tone: "balanced", creativity: 0.5, length: 0.5, humor: false, emotion: false,
     memoryOn: true, fastMode: false, accurateMode: false, batterySaver: false,
-    modules: { coding: true, cyber: false, writer: true, translator: false, math: false },
+    modules: { coding: false, cyber: false, writer: false, translator: false, math: false },
     temperature: 0.7, topP: 0.9,
   },
   community: { publicVisibility: true, anonymousMode: false, aiGeneratedSync: false, suggestions: true },
