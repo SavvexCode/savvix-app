@@ -308,9 +308,13 @@ app.post("/api/ask", async (req, res) => {
   if (activityLoggingEnabled) logIncoming(promptRaw, userId);
   const userMemory = memoryEnabled ? await loadAccountMemory(userId, authenticatedUser.accessToken) : { user: {}, convo: [] };
   setMemory(userMemory);
+  const modulePreferences = aiSettings.modules || {};
+  const hasCustomResponsePrefs = (aiSettings.tone && aiSettings.tone !== "balanced") || Math.abs(Number(aiSettings.creativity ?? 0.5) - 0.5) > 0.001 || Math.abs(Number(aiSettings.length ?? 0.5) - 0.5) > 0.001 || aiSettings.humor === true || aiSettings.emotion === true || Object.values(modulePreferences).some(Boolean) || Math.abs(Number(aiSettings.temperature ?? 0.7) - 0.7) > 0.001 || Math.abs(Number(aiSettings.topP ?? 0.9) - 0.9) > 0.001;
+  const batterySaver = aiSettings.accurateMode !== true && aiSettings.batterySaver === true;
+  const shouldUseLocal = batterySaver || (aiSettings.accurateMode !== true && !hasCustomResponsePrefs);
 
-  // Fast mode prefers local responses; accurate mode bypasses the local brain.
-  if (!aiSettings.accurateMode) {
+  // Custom tone, creativity, detail and specialist modules use Gemini; local replies remain available for defaults and Battery Saver.
+  if (shouldUseLocal) {
     try {
       const local = getLocalResponse(promptRaw);
       if (local) {
@@ -328,7 +332,7 @@ app.post("/api/ask", async (req, res) => {
     }
   }
 
-  if (aiSettings.batterySaver) {
+  if (batterySaver) {
     return res.json({ text: "Battery saver is enabled. I couldn't find a reliable offline answer for that question, so I haven't sent it to the online model.", source: "local-only" });
   }
 
@@ -340,7 +344,7 @@ app.post("/api/ask", async (req, res) => {
     const temperature = Math.max(0, Math.min(1, creativity * 0.65 + advancedTemperature * 0.35));
     const topP = Math.max(0.05, Math.min(1, Number(aiSettings.topP ?? 0.9)));
     const detail = Math.max(0, Math.min(1, Number(aiSettings.length ?? 0.5)));
-    const maxOutputTokens = aiSettings.fastMode ? 512 : Math.round(256 + detail * 1792);
+    const maxOutputTokens = aiSettings.fastMode && aiSettings.accurateMode !== true ? 512 : Math.round(256 + detail * 1792);
     const rawText = await callGemini(finalPrompt, { temperature, topP, maxOutputTokens }, { useCache: activityLoggingEnabled });
     const styled = applySavvixAccent(rawText, { noSignature: rawText.length > 1200 });
 
