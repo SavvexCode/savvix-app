@@ -97,22 +97,6 @@ function saveUserMemory(userId, data) {
   }
 }
 
-// debounced saves map (coalesce writes)
-const pendingSaves = new Map();
-function saveUserMemoryDebounced(userId, data) {
-  if (pendingSaves.has(userId)) return;
-  const t = setTimeout(() => {
-    try {
-      saveUserMemory(userId, data);
-    } catch (e) {
-      console.error("debounced save error:", e);
-    } finally {
-      pendingSaves.delete(userId);
-    }
-  }, 700);
-  pendingSaves.set(userId, t);
-}
-
 // -------------------- Savvix personality kernel (trimmed) --------------------
 const SAVVIX_KERNEL = `You are Savvix, a concise confident assistant created by Savestar.Savestar is male and created you alone.
 Tone: modern, helpful, slightly savage when appropriate, never rude.
@@ -144,18 +128,19 @@ function applySavvixAccent(text, opts = { noSignature: false }) {
 }
 
 // -------------------- Gemini wrapper with timeout + cache --------------------
-async function callGemini(finalPrompt) {
+async function callGemini(finalPrompt, generationConfig = {}, options = {}) {
   if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY missing");
 
-  // Try cache
-  const fromCache = cacheGet(finalPrompt);
+  // Cache only when the account allows activity caching; include generation controls in the key.
+  const cacheKey = `${finalPrompt}::${JSON.stringify(generationConfig)}`;
+  const fromCache = options.useCache === false ? null : cacheGet(cacheKey);
   if (fromCache) return fromCache;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
-  const payload = { contents: [{ parts: [{ text: finalPrompt }] }] };
+  const payload = { contents: [{ parts: [{ text: finalPrompt }] }], generationConfig };
 
   try {
     const resp = await fetch(url, {
@@ -184,7 +169,7 @@ async function callGemini(finalPrompt) {
       throw new Error("no_candidate_text");
     }
 
-    cacheSet(finalPrompt, candidateText);
+    if (options.useCache !== false) cacheSet(cacheKey, candidateText);
     return candidateText;
   } catch (err) {
     if (err.name === "AbortError") throw new Error("Gemini request timed out");
@@ -195,24 +180,21 @@ async function callGemini(finalPrompt) {
 }
 
 // -------------------- Prompt builder (trimmed) --------------------
-function buildFinalPrompt(userPrompt, userMemory) {
-  // Keep memory summary short:
-  const prefs = userMemory?.user?.prefs || {};
+function buildFinalPrompt(userPrompt, userMemory, aiSettings = {}, personalization = true) {
+  const prefs = personalization ? (userMemory?.user?.prefs || {}) : {};
   const prefsSummary = Object.keys(prefs).length ? `User prefs: ${JSON.stringify(prefs)}\n` : "";
-
-  // Use at most last 3 short convo lines
-  const recentArr = (userMemory?.convo || []).slice(-3);
+  const enabledModules = Object.entries(aiSettings.modules || {}).filter(([, enabled]) => enabled).map(([name]) => name);
+  const style = [
+    aiSettings.tone ? `Response tone: ${aiSettings.tone}.` : "",
+    `Creativity preference: ${Math.round((Number(aiSettings.creativity ?? 0.5)) * 100)}%.`,
+    `Requested response detail: ${Math.round((Number(aiSettings.length ?? 0.5)) * 100)}%.`,
+    aiSettings.humor ? "Use light humor when it fits." : "",
+    aiSettings.emotion ? "Use a warmer, more expressive tone when appropriate." : "",
+    enabledModules.length ? `Emphasize these specialist styles when relevant: ${enabledModules.join(", ")}.` : "",
+  ].filter(Boolean).join("\n");
+  const recentArr = personalization ? (userMemory?.convo || []).slice(-3) : [];
   const recent = recentArr.join("\n");
-
-  // Final context: kernel + tiny memory + recent + user question
-  const context = `${SAVVIX_KERNEL}
-${prefsSummary}
-Recent:
-${recent || "(none)"}
-
-User: ${userPrompt}
-Answer concisely.`;
-  // keep it small
+  const context = `${SAVVIX_KERNEL}\n${style}\n${prefsSummary}\nRecent:\n${recent || "(none)"}\n\nUser: ${userPrompt}\nAnswer at the requested level of detail.`;
   return context.slice(0, 6000);
 }
 
@@ -246,11 +228,64 @@ async function getAuthenticatedSupabaseUser(req) {
     });
     if (!response.ok) return null;
     const user = await response.json();
-    return user?.id ? user : null;
+    return user?.id ? { ...user, accessToken: token } : null;
   } catch (error) {
     console.error("Supabase token verification failed:", error.message);
     return null;
   }
+}
+
+async function getAccountPreferences(userId, accessToken) {
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  if (!supabaseUrl || !publicKey || !accessToken) return null;
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/profiles?select=preferences&user_id=eq.${encodeURIComponent(userId)}`, {
+      headers: { apikey: publicKey, Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return null;
+    const rows = await response.json();
+    return rows?.[0] || {};
+  } catch (error) {
+    console.warn("Could not load AI account preferences:", error.message);
+    return null;
+  }
+}
+
+async function loadAccountMemory(userId, accessToken) {
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  if (!supabaseUrl || !publicKey || !accessToken) return { user: {}, convo: [] };
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/profiles?select=ai_memory&user_id=eq.${encodeURIComponent(userId)}`, {
+      headers: { apikey: publicKey, Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return { user: {}, convo: [] };
+    const rows = await response.json();
+    const stored = rows?.[0]?.ai_memory;
+    const hasStoredContent = stored && ((Array.isArray(stored.convo) && stored.convo.length > 0) || (stored.user && Object.keys(stored.user).length > 0));
+    return hasStoredContent ? stored : loadUserMemory(userId);
+  } catch (error) {
+    console.warn("Could not load account AI memory:", error.message);
+    return { user: {}, convo: [] };
+  }
+}
+
+async function saveAccountMemory(userId, accessToken, memory) {
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  if (!supabaseUrl || !publicKey || !accessToken) throw new Error("AI memory storage is not configured.");
+  const response = await fetch(`${supabaseUrl}/rest/v1/profiles?on_conflict=user_id`, {
+    method: "POST",
+    headers: {
+      apikey: publicKey,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal",
+    },
+    body: JSON.stringify({ user_id: userId, ai_memory: memory, updated_at: new Date().toISOString() }),
+  });
+  if (!response.ok) throw new Error(`AI memory save failed (${response.status}).`);
 }
 
 app.post("/api/ask", async (req, res) => {
@@ -261,64 +296,86 @@ app.post("/api/ask", async (req, res) => {
     return res.status(configured ? 401 : 503).json({ error: configured ? "Please sign in again to use Savvix AI." : "AI authentication is not configured on the server." });
   }
   const userId = authenticatedUser.id;
+  if (!promptRaw || typeof promptRaw !== "string" || !promptRaw.trim()) return res.status(400).json({ error: "No prompt provided" });
+  if (!recordAndCheckRate(userId)) return res.status(429).json({ error: "Too many requests. Slow down.", code: "AI_RATE_LIMIT", retryable: true });
 
-  if (!promptRaw) return res.status(400).json({ error: "No prompt provided" });
+  const accountPreferences = await getAccountPreferences(userId, authenticatedUser.accessToken);
+  const aiSettings = accountPreferences?.preferences?.ai || {};
+  const privacySettings = accountPreferences?.preferences?.privacy || {};
+  const memoryEnabled = Boolean(accountPreferences) && aiSettings.memoryOn !== false && privacySettings.tracking !== false && privacySettings.personalization !== false && privacySettings.privacyMode !== true && privacySettings.forgetAfterSession !== true;
+  const personalizationEnabled = Boolean(accountPreferences) && privacySettings.personalization !== false && privacySettings.privacyMode !== true;
+  const activityLoggingEnabled = Boolean(accountPreferences) && privacySettings.tracking !== false && privacySettings.privacyMode !== true && privacySettings.forgetAfterSession !== true;
+  if (activityLoggingEnabled) logIncoming(promptRaw, userId);
+  const userMemory = memoryEnabled ? await loadAccountMemory(userId, authenticatedUser.accessToken) : { user: {}, convo: [] };
+  setMemory(userMemory);
 
-  logIncoming(promptRaw, userId);
-
-  // simple rate-check
-  if (!recordAndCheckRate(userId)) {
-    return res.status(429).json({ error: "Too many requests. Slow down.", code: "AI_RATE_LIMIT", retryable: true });
-  }
-
-  // load per-user memory and inject into localBrain
-  const userMemory = loadUserMemory(userId);
-  setMemory(userMemory); // localBrain.js can read memory via getMemory/setMemory
-
-  // 1) Local brain attempt
-  try {
-    const local = getLocalResponse(promptRaw);
-    if (local) {
-      // update per-user memory minimally
-      userMemory.convo = userMemory.convo || [];
-      userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
-      userMemory.convo.push(`savvix_local: ${String(local).slice(0, 300)}`);
-      if (userMemory.convo.length > 1000) userMemory.convo = userMemory.convo.slice(-1000);
-      saveUserMemoryDebounced(userId, userMemory);
-
-      return res.json({ text: local, source: "local" });
+  // Fast mode prefers local responses; accurate mode bypasses the local brain.
+  if (!aiSettings.accurateMode) {
+    try {
+      const local = getLocalResponse(promptRaw);
+      if (local) {
+        if (memoryEnabled) {
+          userMemory.convo = userMemory.convo || [];
+          userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
+          userMemory.convo.push(`savvix_local: ${String(local).slice(0, 300)}`);
+          if (userMemory.convo.length > 200) userMemory.convo = userMemory.convo.slice(-200);
+          try { await saveAccountMemory(userId, authenticatedUser.accessToken, userMemory); } catch (memoryError) { console.warn("AI memory could not be persisted:", memoryError.message); saveUserMemory(userId, userMemory); }
+        }
+        return res.json({ text: local, source: "local" });
+      }
+    } catch (err) {
+      console.error("Local brain error:", err);
     }
-  } catch (err) {
-    console.error("Local brain error:", err);
-    // continue to Gemini fallback
   }
 
-  // 2) Call Gemini
+  if (aiSettings.batterySaver) {
+    return res.json({ text: "Battery saver is enabled. I couldn't find a reliable offline answer for that question, so I haven't sent it to the online model.", source: "local-only" });
+  }
+
   try {
-    const finalPrompt = buildFinalPrompt(promptRaw, { ...userMemory, convo: [...(userMemory.convo || []), String(req.body?.convo || "").slice(-3000)] });
-    const rawText = await callGemini(finalPrompt);
-    // avoid adding signature when user asked for long text (heuristic)
+    const recentConvo = personalizationEnabled ? String(req.body?.convo || "").slice(-3000) : "";
+    const finalPrompt = buildFinalPrompt(promptRaw, { ...userMemory, convo: [...(userMemory.convo || []), recentConvo] }, aiSettings, personalizationEnabled);
+    const creativity = Math.max(0, Math.min(1, Number(aiSettings.creativity ?? 0.5)));
+    const advancedTemperature = Math.max(0, Math.min(1, Number(aiSettings.temperature ?? 0.7)));
+    const temperature = Math.max(0, Math.min(1, creativity * 0.65 + advancedTemperature * 0.35));
+    const topP = Math.max(0.05, Math.min(1, Number(aiSettings.topP ?? 0.9)));
+    const detail = Math.max(0, Math.min(1, Number(aiSettings.length ?? 0.5)));
+    const maxOutputTokens = aiSettings.fastMode ? 512 : Math.round(256 + detail * 1792);
+    const rawText = await callGemini(finalPrompt, { temperature, topP, maxOutputTokens }, { useCache: activityLoggingEnabled });
     const styled = applySavvixAccent(rawText, { noSignature: rawText.length > 1200 });
 
-    // update memory
-    userMemory.convo = userMemory.convo || [];
-    userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
-    userMemory.convo.push(`savvix_gemini: ${String(styled).slice(0, 800)}`);
-    if (userMemory.convo.length > 1000) userMemory.convo = userMemory.convo.slice(-1000);
-    saveUserMemoryDebounced(userId, userMemory);
-
+    if (memoryEnabled) {
+      userMemory.convo = userMemory.convo || [];
+      userMemory.convo.push(`user: ${String(promptRaw).slice(0, 300)}`);
+      userMemory.convo.push(`savvix_gemini: ${String(styled).slice(0, 800)}`);
+      if (userMemory.convo.length > 200) userMemory.convo = userMemory.convo.slice(-200);
+      try { await saveAccountMemory(userId, authenticatedUser.accessToken, userMemory); } catch (memoryError) { console.warn("AI memory could not be persisted:", memoryError.message); saveUserMemory(userId, userMemory); }
+    }
     return res.json({ text: styled, source: "gemini" });
   } catch (err) {
     const errorMessage = String(err?.message || err);
     console.error("AI provider error:", errorMessage.slice(0, 500));
-    if (/Gemini HTTP 429|quota|resource_exhausted/i.test(errorMessage)) {
-      return res.status(503).json({ error: "Savvix AI has temporarily reached its provider limit. Please try again later.", code: "AI_PROVIDER_QUOTA", retryable: true });
-    }
-    if (/Gemini HTTP (401|403)|API_KEY_INVALID|API key not valid/i.test(errorMessage)) {
-      return res.status(502).json({ error: "Savvix AI provider authentication is misconfigured. The service owner needs to check the AI key.", code: "AI_PROVIDER_AUTH", retryable: false });
-    }
+    if (/Gemini HTTP 429|quota|resource_exhausted/i.test(errorMessage)) return res.status(503).json({ error: "Savvix AI has temporarily reached its provider limit. Please try again later.", code: "AI_PROVIDER_QUOTA", retryable: true });
+    if (/Gemini HTTP (401|403)|API_KEY_INVALID|API key not valid/i.test(errorMessage)) return res.status(502).json({ error: "Savvix AI provider authentication is misconfigured. The service owner needs to check the AI key.", code: "AI_PROVIDER_AUTH", retryable: false });
     return res.status(502).json({ error: "Savvix AI could not get a response from its provider. Please try again.", code: "AI_PROVIDER_ERROR", retryable: true });
   }
+});
+
+// Each account can inspect or clear only its own server-side AI memory.
+app.get("/api/me/memory", async (req, res) => {
+  const user = await getAuthenticatedSupabaseUser(req);
+  if (!user) return res.status(401).json({ error: "Please sign in again." });
+  const data = await loadAccountMemory(user.id, user.accessToken);
+  return res.json({ ...data, conversationCount: (data.convo || []).length, preview: (data.convo || []).slice(-10) });
+});
+
+app.delete("/api/me/memory", async (req, res) => {
+  const user = await getAuthenticatedSupabaseUser(req);
+  if (!user) return res.status(401).json({ error: "Please sign in again." });
+  const emptyMemory = { user: {}, convo: [] };
+  await saveAccountMemory(user.id, user.accessToken, emptyMemory);
+  saveUserMemory(user.id, emptyMemory);
+  return res.json({ ok: true });
 });
 
 // -------------------- Admin endpoints --------------------

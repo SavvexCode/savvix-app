@@ -222,3 +222,85 @@ code { background:#0b0b0b; padding:4px 6px; border-radius:6px; color:var(--muted
   .svx-cta .svx-btn { min-height: 44px; }
   .svx-accordion:hover { transform: none; }
 }
+
+
+/* Settings interaction polish and accessible controls */
+.svx-status {
+  margin: 0 0 12px;
+  padding: 11px 14px;
+  border: 1px solid rgba(0, 234, 255, .2);
+  border-radius: 10px;
+  background: rgba(0, 234, 255, .055);
+  color: #b9e9e8;
+  font-size: .9rem;
+}
+.svx-acc-head {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  border: 0;
+  min-height: 68px;
+}
+.svx-acc-head:focus-visible,
+.svx-btn:focus-visible,
+.svx-switch:focus-within,
+.svx-module:focus-within {
+  outline: 2px solid rgba(0, 234, 255, .8);
+  outline-offset: 3px;
+}
+.svx-acc-head:hover { background: rgba(0, 234, 255, .035); }
+.svx-icon { font-size: 1.2rem; }
+.svx-acc-titles { display: flex; flex-direction: column; gap: 3px; }
+.svx-acc-titles .svx-sub { display: block; }
+.svx-btn {
+  min-height: 42px;
+  padding: 10px 15px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.svx-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(0,234,255,.48);
+  box-shadow: 0 7px 22px rgba(0,234,255,.08);
+}
+.svx-btn:active:not(:disabled) { transform: translateY(0); }
+.svx-btn:disabled { opacity: .5; cursor: not-allowed; }
+.svx-btn.primary { color: #041011; background: linear-gradient(110deg, #7fe9dc, #9ed0b6); }
+.svx-btn.danger { color: #ffc3c3; border-color: rgba(255,100,100,.24); background: rgba(145,54,54,.13); }
+.svx-btn.danger:hover:not(:disabled) { border-color: rgba(255,100,100,.55); background: rgba(145,54,54,.22); }
+.svx-switch { position: relative; min-height: 38px; gap: 12px; color: #d6e1e1; }
+.svx-switch input {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.svx-slider { flex: 0 0 46px; margin-left: auto; }
+.svx-switch input:focus-visible + .svx-slider { outline: 2px solid #7fe9dc; outline-offset: 3px; }
+.svx-note { line-height: 1.55; max-width: 76ch; }
+.svx-memory { width: 100%; box-sizing: border-box; }
+.svx-memory > div { min-width: 0; }
+.svx-memory strong { display: block; color: #dce9e8; margin-bottom: 4px; }
+.svx-memory-preview { max-height: 220px; overflow: auto; padding: 12px; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; background: rgba(0,0,0,.22); color: #b6c3c3; overflow-wrap: anywhere; }
+.svx-memory-preview p { margin: 0 0 8px; white-space: pre-wrap; }
+.svx-memory-actions { flex-wrap: wrap; }
+.svx-module { min-height: 44px; border: 1px solid rgba(255,255,255,.055); transition: border-color .16s ease, background .16s ease; }
+.svx-module:hover { border-color: rgba(0,234,255,.28); background: rgba(0,234,255,.035); }
+.svx-module input { accent-color: #7fe9dc; width: 18px; height: 18px; }
+.svx-field select { min-height: 44px; font-size: 16px; outline: none; }
+.svx-range { cursor: pointer; }
+.svx-footer { line-height: 1.5; }
+@media (max-width: 768px) {
+  .svx-top-actions { flex-wrap: wrap; }
+  .svx-top-actions .svx-btn { min-height: 46px; }
+  .svx-switch { width: 100%; align-items: center; }
+  .svx-memory-actions .svx-btn { flex: 1 1 140px; }
+  .svx-cta .svx-btn { flex: 1; }
+}

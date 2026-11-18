@@ -642,3 +642,9 @@ textarea {
   .community .community-empty-state { min-height: 280px; padding: 30px 18px; }
   .community .section-empty-state { min-height: 55vh; margin: 18px auto; }
 }
+
+
+.community-post-starters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:12px; }
+.community-post-starters > span { width:100%; color:#929d96; font-size:11px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; }
+.community-post-starters button { min-height:34px; padding:6px 10px; border:1px solid rgba(127,233,220,.18); border-radius:999px; background:rgba(127,233,220,.055); color:#b8d4ce; font-size:12px; cursor:pointer; transition:background .15s ease,border-color .15s ease; }
+.community-post-starters button:hover { background:rgba(127,233,220,.12); border-color:rgba(127,233,220,.42); }

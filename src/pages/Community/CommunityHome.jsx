@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { getPosts, createPost, uploadMedia, deletePost } from "../../lib/Community/posts";
+import { loadUserPreferences } from "../../lib/userPreferences";
 import CommentsPanel from "./CommentsPanel";
 import "./CommunityHome.css";
 
@@ -28,6 +29,7 @@ export default function CommunityHome() {
   const fileInputRef = useRef(null);
   const [deletingPostId, setDeletingPostId] = useState(null);
   const [discussionPost, setDiscussionPost] = useState(null);
+  const [showPostSuggestions, setShowPostSuggestions] = useState(true);
 
   async function handleDeletePost(post) {
     if (post.user_id !== currentUserId) return;
@@ -54,46 +56,25 @@ export default function CommunityHome() {
 
   useEffect(() => {
     let mounted = true;
+    loadUserPreferences().then(({ preferences }) => {
+      if (mounted) setShowPostSuggestions(preferences.community.suggestions);
+    }).catch((error) => console.warn("Could not load community preferences:", error));
     supabase.auth.getUser().then(({ data }) => {
       if (!mounted) return;
       setCurrentUserId(data?.user?.id || null);
-      loadPosts(data?.user?.id || null);
+      loadPosts();
     });
     return () => { mounted = false; };
   }, []);
 
 
-  async function loadPosts(userId = currentUserId) {
+  async function loadPosts() {
     const raw = await getPosts();
-    if (!raw) return;
-
-    const ids = [...new Set(raw.map((p) => p.user_id).filter(Boolean))];
-
-    let profilesMap = {};
-    if (ids.length) {
-      const { data } = await supabase
-        .from("public_profiles")
-        .select("user_id, username, avatar_url")
-        .in("user_id", ids);
-
-      data?.forEach((p) => (profilesMap[p.user_id] = p));
-    }
-
-    setPosts(
-      raw.map((p) => ({
-        ...p,
-        username: profilesMap[p.user_id]?.username || "user",
-        avatar: profilesMap[p.user_id]?.avatar_url || null,
-      }))
-    );
+    setPosts(raw || []);
   }
-
   async function handlePost() {
     if (!content.trim() && !selectedFile) return;
     try {
-
-    const { data } = await supabase.auth.getUser();
-    const user = data?.user;
 
     let media_url = null;
     let media_kind = null;
@@ -110,20 +91,7 @@ export default function CommunityHome() {
       media_type: media_kind,
     });
 
-    const { data: profile } = await supabase
-      .from("public_profiles")
-      .select("username, avatar_url")
-      .eq("user_id", user.id)
-      .single();
-
-    setPosts((prev) => [
-      {
-        ...newPost,
-        username: profile?.username || "user",
-        avatar: profile?.avatar_url || null,
-      },
-      ...prev,
-    ]);
+    setPosts((prev) => [newPost, ...prev]);
 
     resetModal();
     } catch (error) {
@@ -261,6 +229,14 @@ export default function CommunityHome() {
         <div className="modal" onClick={resetModal}>
           <div className="modal-box glass" onClick={(e) => e.stopPropagation()}>
 
+            {showPostSuggestions && (
+              <div className="community-post-starters">
+                <span>Quick starters</span>
+                <button type="button" onClick={() => setContent("I have a question about ")}>Ask a question</button>
+                <button type="button" onClick={() => setContent("One thing I learned recently is ")}>Share a lesson</button>
+                <button type="button" onClick={() => setContent("What do you think about ")}>Start a discussion</button>
+              </div>
+            )}
             <textarea
               placeholder="What's happening?"
               value={content}
