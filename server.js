@@ -131,8 +131,9 @@ function applySavvixAccent(text, opts = { noSignature: false }) {
 async function callGemini(finalPrompt, generationConfig = {}, options = {}) {
   if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY missing");
 
-  // Try cache
-  const fromCache = cacheGet(finalPrompt);
+  // Cache only when the account allows activity caching; include generation controls in the key.
+  const cacheKey = `${finalPrompt}::${JSON.stringify(generationConfig)}`;
+  const fromCache = options.useCache === false ? null : cacheGet(cacheKey);
   if (fromCache) return fromCache;
 
   const controller = new AbortController();
