@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import "./InstallAppPrompt.css";
 
@@ -8,6 +8,8 @@ const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 export default function InstallAppPrompt() {
   const [visible, setVisible] = useState(false);
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) return;
@@ -33,27 +35,74 @@ export default function InstallAppPrompt() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const dismiss = () => {
+  const dismiss = useCallback(() => {
     try {
       window.localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_DURATION));
     } catch {
       // Dismiss for this render even when browser storage is unavailable.
     }
     setVisible(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+
+    const previouslyFocused = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dismiss();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [visible, dismiss]);
 
   if (!visible) return null;
 
   return (
     <div className="savvix-install-backdrop" role="presentation">
       <section
+        ref={dialogRef}
         className="savvix-install-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="savvix-install-title"
         aria-describedby="savvix-install-description"
+        tabIndex={-1}
       >
         <button
+          ref={closeButtonRef}
           className="savvix-install-close"
           type="button"
           onClick={dismiss}
