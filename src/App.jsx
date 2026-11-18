@@ -1,4 +1,4 @@
-﻿import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import InstallAppPrompt from "./components/InstallAppPrompt";
 import "./App.css";
@@ -19,6 +19,7 @@ const Privacy = lazy(() => import("./pages/Settings/Privacy.jsx"));
 const DeleteAccount = lazy(() => import("./pages/Settings/DeleteAccount.jsx"));
 const Chat = lazy(() => import("./pages/Community/chat/Chat.jsx"));
 const CommunityPlaceholder = lazy(() => import("./pages/Community/CommunityPlaceholder.jsx"));
+const GroupDetail = lazy(() => import("./pages/Community/GroupDetail.jsx"));
 const MoltbookAdmin = lazy(() => import("./pages/Admin/MoltbookAdmin.jsx"));
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="chat" element={<Chat />} />
             <Route path="chat/:id" element={<Chat />} />
             <Route path="groups" element={<CommunityPlaceholder section="Groups" />} />
+            <Route path="groups/:id" element={<GroupDetail />} />
             <Route path="resources" element={<CommunityPlaceholder section="Resources" />} />
           </Route>
 

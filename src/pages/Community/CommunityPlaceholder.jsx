@@ -74,7 +74,11 @@ export default function CommunityPlaceholder({ section = "Community" }) {
       setError(insertError.message?.includes("row-level security") ? "Your session needs refreshing. Sign in again and retry." : "Couldn't publish that yet. Check the details and try again.");
     } else {
       setItems((old) => [data, ...old]);
-      if (isGroups) setMemberships((old) => new Set([...old, data.id]));
+      if (isGroups) {
+        const { error: membershipError } = await supabase.from("community_group_members").insert({ group_id: data.id, user_id: user.id });
+        if (membershipError) console.warn("Group created but creator membership failed:", membershipError);
+        else setMemberships((old) => new Set([...old, data.id]));
+      }
       setForm({ name: "", title: "", description: "", subject: "", url: "" });
       setShowForm(false);
       setNotice(isGroups ? "Your study group is live." : "Resource shared with the community.");
@@ -167,6 +171,7 @@ export default function CommunityPlaceholder({ section = "Community" }) {
                 {isGroups ? (
                   <div className="community-section-card-footer">
                     <span>Study together Â· Savvix</span>
+                    <button type="button" className="open-group-button" onClick={() => navigate("/community/groups/" + item.id)}>Open group ↗</button>
                     <button type="button" className={memberships.has(item.id) ? "joined" : ""} onClick={() => toggleMembership(item.id)} disabled={busy}>
                       {memberships.has(item.id) ? "Joined âœ“" : "Join group"}
                     </button>
