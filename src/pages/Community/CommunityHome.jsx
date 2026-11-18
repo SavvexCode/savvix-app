@@ -30,6 +30,8 @@ export default function CommunityHome() {
   const [deletingPostId, setDeletingPostId] = useState(null);
   const [discussionPost, setDiscussionPost] = useState(null);
   const [showPostSuggestions, setShowPostSuggestions] = useState(true);
+  const [likingPostIds, setLikingPostIds] = useState([]);
+  const [feedNotice, setFeedNotice] = useState("");
 
   async function handleDeletePost(post) {
     if (post.user_id !== currentUserId) return;
@@ -71,6 +73,33 @@ export default function CommunityHome() {
   async function loadPosts() {
     const raw = await getPosts();
     setPosts(raw || []);
+  }
+
+  async function handleLike(post) {
+    if (!currentUserId || likingPostIds.includes(post.id)) return;
+    const wasLiked = Boolean(post.liked_by_me);
+    setLikingPostIds((ids) => [...ids, post.id]);
+    setPosts((items) => items.map((item) => item.id === post.id ? { ...item, liked_by_me: !wasLiked, like_count: Math.max(0, Number(item.like_count || 0) + (wasLiked ? -1 : 1)) } : item));
+    try {
+      const request = wasLiked
+        ? supabase.from("community_post_likes").delete().eq("post_id", post.id).eq("user_id", currentUserId)
+        : supabase.from("community_post_likes").insert({ post_id: post.id, user_id: currentUserId });
+      const { error } = await request;
+      if (error) throw error;
+    } catch (error) {
+      setPosts((items) => items.map((item) => item.id === post.id ? { ...item, liked_by_me: wasLiked, like_count: Math.max(0, Number(item.like_count || 0) + (wasLiked ? 1 : -1)) } : item));
+      setFeedNotice(error.message || "Could not update your like. Try again.");
+    } finally {
+      setLikingPostIds((ids) => ids.filter((id) => id !== post.id));
+    }
+  }
+
+  async function handleShare(post) {
+    const shareData = { title: "Savvix Community", text: post.content || "Check out this post on Savvix", url: window.location.origin + "/community" };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else { await navigator.clipboard.writeText(shareData.url); setFeedNotice("Community link copied."); }
+    } catch (error) { if (error?.name !== "AbortError") setFeedNotice("Could not share this post."); }
   }
   async function handlePost() {
     if (!content.trim() && !selectedFile) return;
@@ -130,6 +159,7 @@ export default function CommunityHome() {
       <input type="file" hidden ref={fileInputRef} onChange={handleFileChange} />
 
       <div className="feed">
+        {feedNotice && <div className="community-feed-notice" role="status">{feedNotice}<button type="button" aria-label="Dismiss message" onClick={() => setFeedNotice("")}>×</button></div>}
         {posts.length === 0 ? (
           <section className="community-empty-state" aria-live="polite">
             <div className="community-empty-icon" aria-hidden="true">
@@ -195,19 +225,20 @@ export default function CommunityHome() {
               </div>
             )}
 
-            <div className="actions">
-              <button type="button" className="icon comment-action" title="Open discussion" aria-label="Open discussion" onClick={() => setDiscussionPost(p)}>
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z" />
-                  <path d="M8 11h8M8 14h5" />
-                </svg>
-                <span>Discuss</span>
-              </button>
-              <button className="icon share-action" title="Share post" aria-label="Share post" onClick={() => navigator.share ? navigator.share({ title: "Savvix post", text: p.content || "Check this out on Savvix" }).catch(() => {}) : navigator.clipboard?.writeText(window.location.origin + "/community")}>
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 16V3m-4 4 4-4 4 4" />
-                  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
-                </svg>
+            <div className="actions" aria-label="Post actions">
+              <div className="post-action-group">
+                <button type="button" className={"post-action like-action" + (p.liked_by_me ? " is-liked" : "")} title={p.liked_by_me ? "Unlike post" : "Like post"} aria-label={p.liked_by_me ? "Unlike post" : "Like post"} aria-pressed={Boolean(p.liked_by_me)} disabled={likingPostIds.includes(p.id) || !currentUserId} onClick={() => handleLike(p)}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill={p.liked_by_me ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 4-8a3 3 0 0 1 2 3v3h5a3 3 0 0 1 3 3l-1.5 7a3 3 0 0 1-3 3H7" /></svg>
+                  <span>{Number(p.like_count || 0)}</span>
+                </button>
+                <span className="post-action-divider" />
+                <button type="button" className="post-action comment-action" title="Open comments" aria-label={Number(p.comment_count || 0) + " comments"} onClick={() => setDiscussionPost(p)}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.5a8 8 0 0 1-8 8H5l-2 2v-9.5a8 8 0 0 1 8-8h1.5a8 8 0 0 1 8 7.5Z" /></svg>
+                  <span>{Number(p.comment_count || 0)}</span>
+                </button>
+              </div>
+              <button type="button" className="post-action share-action" title="Share post" aria-label="Share post" onClick={() => handleShare(p)}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V3m-4 4 4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
               </button>
             </div>
 
@@ -216,7 +247,7 @@ export default function CommunityHome() {
       </div>
 
       {discussionPost && (
-        <CommentsPanel post={discussionPost} currentUserId={currentUserId} onClose={() => setDiscussionPost(null)} />
+        <CommentsPanel post={discussionPost} currentUserId={currentUserId} onClose={() => { setDiscussionPost(null); loadPosts(); }} />
       )}
 
       {viewer && (

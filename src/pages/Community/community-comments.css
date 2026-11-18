@@ -36,3 +36,42 @@
   .community-comments-form { padding:12px; }
   .community-comments-form button { padding:11px 12px; }
 }
+
+/* Savvix discussion sheet: compact, dark, and consistent with the feed */
+.community-comments-backdrop { background: rgba(2, 7, 6, .78); backdrop-filter: blur(9px); }
+.community-comments {
+  color: #e6eee9; background: #101512;
+  border: 1px solid rgba(190, 215, 201, .15); border-radius: 17px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+}
+.community-comments-header { padding: 16px 18px; border-color: rgba(205,225,211,.1); }
+.community-comments-header strong { color: #eef5f0; font-size: 15px; }
+.community-comments-header span, .community-comment-meta time { color: #839088; }
+.community-comments-header button { width: 34px; height: 34px; border-radius: 50%; color: #aebbb3; font-size: 23px; }
+.community-comments-header button:hover { background: rgba(255,255,255,.07); color: white; }
+.community-comments-list { padding: 12px 18px; }
+.community-comments-state { color: #929f97; font-size: 13px; }
+.community-comment { gap: 10px; padding: 13px 0; }
+.community-comment + .community-comment { border-color: rgba(205,225,211,.08); }
+.community-comment-avatar { background: #1c302a; color: #8ce9d4; }
+.community-comment-meta strong { color: #e0e9e3; font-size: 13px; }
+.community-comment-body p { color: #cbd5ce; font-size: 13px; line-height: 1.55; }
+.community-comment-delete { color: #d28d83; }
+.community-comments-error { color: #f0a39a; }
+.community-comments-form { gap: 8px; padding: 12px 14px; border-color: rgba(205,225,211,.1); }
+.community-comments-form textarea {
+  min-height: 42px; max-height: 120px; border: 1px solid rgba(205,225,211,.15);
+  border-radius: 12px; padding: 11px 12px; color: #e6eee9; background: #171e1a;
+  font-size: 13px;
+}
+.community-comments-form textarea:focus { outline: none; border-color: rgba(0,232,198,.5); box-shadow: 0 0 0 3px rgba(0,232,198,.08); }
+.community-comments-form textarea::placeholder { color: #748078; }
+.community-comments-form button {
+  min-height: 42px; border: 1px solid rgba(0,232,198,.25); border-radius: 999px;
+  padding: 0 16px; color: #06110e; background: #00d9ba; font-size: 12px;
+}
+.community-comments-form button:hover:not(:disabled) { background: #36f0d3; }
+@media(max-width:520px) {
+  .community-comments { border-color: rgba(190,215,201,.18); border-radius: 18px 18px 0 0; }
+  .community-comments-form { align-items: center; }
+}
