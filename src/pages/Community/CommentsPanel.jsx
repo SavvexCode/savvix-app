@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import "./community-comments.css";
 
+function getInitial(username) {
+  return (username || "S").trim().replace(/^@/, "").charAt(0).toUpperCase() || "S";
+}
+
 export default function CommentsPanel({ post, currentUserId, onClose }) {
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
@@ -17,25 +21,53 @@ export default function CommentsPanel({ post, currentUserId, onClose }) {
       .select("id, post_id, user_id, content, created_at")
       .eq("post_id", post.id)
       .order("created_at", { ascending: true });
+
     if (queryError) {
       console.error("Loading comments failed:", queryError);
       setError("Comments couldn't load. Please try again.");
       setLoading(false);
       return;
     }
+
     const rows = data || [];
     const ids = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
-    let names = {};
+    const profilesById = {};
+
     if (ids.length) {
-      const { data: profiles } = await supabase
+      const { data: publicProfiles, error: publicProfileError } = await supabase
         .from("public_profiles")
-        .select("user_id, username, display_name, avatar_url")
+        .select("user_id, username, avatar_url, photo_url")
         .in("user_id", ids);
-      (profiles || []).forEach((profile) => { names[profile.user_id] = profile; });
+
+      if (publicProfileError) console.warn("Could not load public commenter profiles:", publicProfileError);
+      (publicProfiles || []).forEach((profile) => {
+        profilesById[profile.user_id] = {
+          username: profile.username,
+          avatar_url: profile.avatar_url || profile.photo_url || null,
+        };
+      });
     }
-    setComments(rows.map((item) => ({ ...item, profile: names[item.user_id] || null })));
+
+    // The public-profile sync can lag. Only fall back to the signed-in user's own row.
+    if (currentUserId && ids.includes(currentUserId) && !profilesById[currentUserId]) {
+      const { data: ownProfile, error: ownProfileError } = await supabase
+        .from("profiles")
+        .select("username, avatar_url, photo_url")
+        .eq("user_id", currentUserId)
+        .maybeSingle();
+
+      if (ownProfileError) console.warn("Could not load own commenter profile:", ownProfileError);
+      else if (ownProfile) {
+        profilesById[currentUserId] = {
+          username: ownProfile.username,
+          avatar_url: ownProfile.avatar_url || ownProfile.photo_url || null,
+        };
+      }
+    }
+
+    setComments(rows.map((item) => ({ ...item, profile: profilesById[item.user_id] || null })));
     setLoading(false);
-  }, [post.id]);
+  }, [post.id, currentUserId]);
 
   useEffect(() => { loadComments(); }, [loadComments]);
 
@@ -43,21 +75,19 @@ export default function CommentsPanel({ post, currentUserId, onClose }) {
     event.preventDefault();
     const content = draft.trim();
     if (!content || !currentUserId || sending) return;
+
     setSending(true);
     setError("");
-    const { data, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from("community_post_comments")
-      .insert({ post_id: post.id, user_id: currentUserId, content })
-      .select("id, post_id, user_id, content, created_at")
-      .single();
+      .insert({ post_id: post.id, user_id: currentUserId, content });
+
     if (insertError) {
       console.error("Posting comment failed:", insertError);
       setError("Couldn't post your comment. Check your connection and try again.");
     } else {
       setDraft("");
-      setComments((previous) => [...previous, { ...data, profile: null }]);
-      // Refresh names without blocking the send interaction.
-      loadComments();
+      await loadComments();
     }
     setSending(false);
   }
@@ -69,6 +99,7 @@ export default function CommentsPanel({ post, currentUserId, onClose }) {
       .delete()
       .eq("id", comment.id)
       .eq("user_id", currentUserId);
+
     if (deleteError) {
       setError("Couldn't delete this comment.");
       return;
@@ -88,19 +119,25 @@ export default function CommentsPanel({ post, currentUserId, onClose }) {
         <div className="community-comments-list" aria-live="polite">
           {loading ? <p className="community-comments-state">Loading discussion…</p> :
             comments.length === 0 ? <p className="community-comments-state">No comments yet. Start the conversation.</p> :
-            comments.map((comment) => (
-              <article className="community-comment" key={comment.id}>
-                <div className="community-comment-avatar">{(comment.profile?.username || comment.profile?.display_name || "S").trim().charAt(0).toUpperCase()}</div>
-                <div className="community-comment-body">
-                  <div className="community-comment-meta">
-                    <strong>{comment.profile?.display_name || comment.profile?.username || "Student"}</strong>
-                    <time>{new Date(comment.created_at).toLocaleString()}</time>
+            comments.map((comment) => {
+              const username = comment.profile?.username?.trim() || "Savvix user";
+              const avatarUrl = comment.profile?.avatar_url;
+              return (
+                <article className="community-comment" key={comment.id}>
+                  <div className="community-comment-avatar">
+                    {avatarUrl ? <img src={avatarUrl} alt="" loading="lazy" /> : <span>{getInitial(username)}</span>}
                   </div>
-                  <p>{comment.content}</p>
-                  {comment.user_id === currentUserId && <button className="community-comment-delete" type="button" onClick={() => removeComment(comment)}>Delete</button>}
-                </div>
-              </article>
-            ))
+                  <div className="community-comment-body">
+                    <div className="community-comment-meta">
+                      <strong>@{username.replace(/^@/, "")}</strong>
+                      <time>{new Date(comment.created_at).toLocaleString()}</time>
+                    </div>
+                    <p>{comment.content}</p>
+                    {comment.user_id === currentUserId && <button className="community-comment-delete" type="button" onClick={() => removeComment(comment)}>Delete</button>}
+                  </div>
+                </article>
+              );
+            })
           }
         </div>
         {error && <p className="community-comments-error" role="alert">{error}</p>}
