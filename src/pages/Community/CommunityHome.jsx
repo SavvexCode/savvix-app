@@ -16,6 +16,7 @@ function formatTimeAgo(dateString) {
 
 export default function CommunityHome() {
   const [posts, setPosts] = useState([]);
+  const [isLoadingPosts, setIsLoadingPosts] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
   const [content, setContent] = useState("");
@@ -61,18 +62,30 @@ export default function CommunityHome() {
     loadUserPreferences().then(({ preferences }) => {
       if (mounted) setShowPostSuggestions(preferences.community.suggestions);
     }).catch((error) => console.warn("Could not load community preferences:", error));
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
       if (!mounted) return;
+      if (error) console.warn("Could not restore community session:", error);
       setCurrentUserId(data?.user?.id || null);
       loadPosts();
+    }).catch((error) => {
+      console.error("Community session check failed:", error);
+      if (mounted) setIsLoadingPosts(false);
     });
     return () => { mounted = false; };
   }, []);
 
 
   async function loadPosts() {
-    const raw = await getPosts();
-    setPosts(raw || []);
+    setIsLoadingPosts(true);
+    try {
+      const raw = await getPosts();
+      setPosts(raw || []);
+    } catch (error) {
+      console.error("Community feed load failed:", error);
+      setFeedNotice("We couldn't load the feed. Please try again.");
+    } finally {
+      setIsLoadingPosts(false);
+    }
   }
 
   async function handleLike(post) {
@@ -160,7 +173,18 @@ export default function CommunityHome() {
 
       <div className="feed">
         {feedNotice && <div className="community-feed-notice" role="status">{feedNotice}<button type="button" aria-label="Dismiss message" onClick={() => setFeedNotice("")}>×</button></div>}
-        {posts.length === 0 ? (
+        {isLoadingPosts ? (
+          <div className="community-feed-skeleton" role="status" aria-label="Loading community posts">
+            {[0, 1, 2].map((item) => (
+              <article className="community-skeleton-post" key={item} aria-hidden="true">
+                <div className="community-skeleton-author"><span className="community-skeleton-avatar" /><span className="community-skeleton-lines"><i /><i /></span></div>
+                <span className="community-skeleton-line wide" /><span className="community-skeleton-line medium" />
+                {item === 1 && <span className="community-skeleton-media" />}
+                <span className="community-skeleton-actions" />
+              </article>
+            ))}
+          </div>
+        ) : posts.length === 0 ? (
           <section className="community-empty-state" aria-live="polite">
             <div className="community-empty-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

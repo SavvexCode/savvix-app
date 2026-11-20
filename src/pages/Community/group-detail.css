@@ -63,3 +63,32 @@
  .group-send-button { padding:0 12px; }
  .group-composer small { margin-left:42px; }
 }
+
+/* Group loading placeholders */
+.group-skeleton-back,.group-skeleton-mark,.group-skeleton-heading i,.group-skeleton-line,
+.group-skeleton-pill,.group-skeleton-message {
+  display:block;
+  background:linear-gradient(100deg,#1a211d 20%,#27312b 38%,#1a211d 56%);
+  background-size:200% 100%;
+  animation:savvix-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.group-skeleton-back { width:92px; height:10px; margin:8px 0 22px; border-radius:8px; }
+.group-skeleton-mark { flex:0 0 54px; width:54px; height:54px; border-radius:15px; }
+.group-skeleton-heading { display:grid; gap:10px; width:min(70%,440px); }
+.group-skeleton-heading i { height:10px; border-radius:7px; }
+.group-skeleton-heading i:first-child { width:24%; height:7px; }
+.group-skeleton-heading i:nth-child(2) { width:68%; height:20px; }
+.group-skeleton-heading i:last-child { width:90%; height:8px; }
+.group-skeleton-line { width:130px; height:10px; border-radius:8px; }
+.group-skeleton-pill { width:58px; height:22px; border-radius:20px; }
+.group-message-skeletons { display:flex; flex-direction:column; gap:16px; width:100%; }
+.group-skeleton-message { width:58%; height:56px; border-radius:5px 13px 13px 13px; }
+.group-skeleton-message.short { width:42%; height:44px; }
+.group-skeleton-message.own { align-self:flex-end; width:52%; border-radius:13px 5px 13px 13px; }
+@media (prefers-reduced-motion:reduce) {
+  .group-skeleton-back,.group-skeleton-mark,.group-skeleton-heading i,.group-skeleton-line,
+  .group-skeleton-pill,.group-skeleton-message { animation:none; }
+}
+
+@keyframes savvix-group-skeleton-shimmer { 0% { background-position:100% 0; } 100% { background-position:-100% 0; } }
+.group-skeleton-back,.group-skeleton-mark,.group-skeleton-heading i,.group-skeleton-line,.group-skeleton-pill,.group-skeleton-message { animation-name:savvix-group-skeleton-shimmer; }

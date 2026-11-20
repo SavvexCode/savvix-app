@@ -29,6 +29,7 @@ export default function GroupDetail() {
   const [group, setGroup] = useState(null);
   const [isMember, setIsMember] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [messagesLoading, setMessagesLoading] = useState(true);
   const [profiles, setProfiles] = useState({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState(null);
@@ -38,6 +39,7 @@ export default function GroupDetail() {
 
   const loadMessages = useCallback(async () => {
     if (!id || !user) return;
+    setMessagesLoading(true);
     const { data, error: messageError } = await supabase
       .from("community_group_messages")
       .select("id, group_id, user_id, content, media_url, media_name, media_type, created_at")
@@ -46,6 +48,7 @@ export default function GroupDetail() {
     if (messageError) {
       console.error("Group messages load failed:", messageError);
       setError("Couldn't load group messages. Please refresh.");
+      setMessagesLoading(false);
       return;
     }
     const rows = await Promise.all((data || []).map(resolveMessageMedia));
@@ -65,6 +68,7 @@ export default function GroupDetail() {
         if (own) setProfiles((old) => ({ ...old, [user.id]: { username: own.username, avatar_url: own.avatar_url || own.photo_url } }));
       }
     }
+    setMessagesLoading(false);
   }, [id, user]);
 
   useEffect(() => {
@@ -185,7 +189,13 @@ export default function GroupDetail() {
     else setMessages((old) => old.filter((row) => row.id !== message.id));
   }
 
-  if (loading) return <main className="group-detail-page"><p className="group-detail-state">Opening group…</p></main>;
+  if (loading) return (
+    <main className="group-detail-page group-detail-loading" role="status" aria-label="Opening group">
+      <span className="group-skeleton-back" />
+      <section className="group-detail-header"><span className="group-skeleton-mark" /><div className="group-skeleton-heading"><i /><i /><i /></div></section>
+      <section className="group-chat-panel"><div className="group-chat-top"><span className="group-skeleton-line" /><span className="group-skeleton-pill" /></div><div className="group-message-list"><span className="group-skeleton-message" /><span className="group-skeleton-message short" /><span className="group-skeleton-message own" /></div></section>
+    </main>
+  );
 
   return (
     <main className="group-detail-page">
@@ -210,7 +220,7 @@ export default function GroupDetail() {
           <section className="group-chat-panel" aria-label="Group discussion">
             <div className="group-chat-top"><div><strong>Group discussion</strong><span>{messages.length} {messages.length === 1 ? "message" : "messages"}</span></div><span className="group-member-badge">Member</span></div>
             <div className="group-message-list" aria-live="polite">
-              {messages.length === 0 ? <div className="group-chat-empty"><span>✧</span><strong>Start the conversation</strong><p>Ask a question, share notes or drop a useful resource.</p></div> :
+              {messagesLoading ? <div className="group-message-skeletons" role="status" aria-label="Loading messages"><span className="group-skeleton-message" /><span className="group-skeleton-message short" /><span className="group-skeleton-message own" /></div> : messages.length === 0 ? <div className="group-chat-empty"><span>✧</span><strong>Start the conversation</strong><p>Ask a question, share notes or drop a useful resource.</p></div> :
                 messages.map((message) => {
                   const own = message.user_id === user?.id;
                   const profile = profiles[message.user_id];
