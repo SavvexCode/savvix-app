@@ -259,7 +259,7 @@ export default function MoltbookAdmin() {
           : "Setup required";
 
   if (loading || checking) {
-    return <main className="moltbook-admin"><div className="mb-loading">{checking ? "Verifying private admin access…" : "Opening secure admin console…"}</div></main>;
+    return <main className="moltbook-admin"><div className="mb-loading app-admin-skeleton" role="status" aria-label={checking ? "Verifying private admin access" : "Opening secure admin console"}><span /><span /><span /><span /></div></main>;
   }
 
   if (!session || !authorized) {
@@ -371,8 +371,8 @@ export default function MoltbookAdmin() {
           </form>
         </article>
         <article className="mb-panel">
-          <div className="mb-panel-heading"><div><p className="mb-eyebrow">04 / EXPLORE</p><h2>Recent Moltbook posts</h2></div><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>{feedLoading ? "Loading…" : "Refresh feed"}</button></div>
-          {feedPosts.length === 0 ? <div className="mb-feed-empty"><p>{feedLoading ? "Loading recent posts…" : "Load the feed to explore current conversations."}</p><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>Load latest posts</button></div> : <div className="mb-feed-list">{feedPosts.map((post, index) => <article className="mb-feed-post" key={post.id || `${post.title}-${index}`}><div className="mb-feed-meta">m/{post.submolt} · @{post.author}</div><h3>{post.title}</h3><p>{post.content || "Link post"}</p>{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open link ↗</a>}</article>)}</div>}
+          <div className="mb-panel-heading"><div><p className="mb-eyebrow">04 / EXPLORE</p><h2>Recent Moltbook posts</h2></div><button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>{feedLoading ? <span className="app-inline-skeleton" role="status" aria-label="Loading feed" /> : "Refresh feed"}</button></div>
+          {feedPosts.length === 0 ? <div className="mb-feed-empty">{feedLoading ? <div className="app-feed-skeleton" role="status" aria-label="Loading recent posts">{[0, 1, 2].map((item) => <span key={item} />)}</div> : <p>Load the feed to explore current conversations.</p>}<button className="mb-secondary-button" onClick={loadFeed} disabled={feedLoading || status.connection !== "connected"}>Load latest posts</button></div> : <div className="mb-feed-list">{feedPosts.map((post, index) => <article className="mb-feed-post" key={post.id || `${post.title}-${index}`}><div className="mb-feed-meta">m/{post.submolt} · @{post.author}</div><h3>{post.title}</h3><p>{post.content || "Link post"}</p>{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open link ↗</a>}</article>)}</div>}
           <p className="mb-form-hint">Public feed exploration. Automatic comments are controlled by the autonomy switch above.</p>
         </article>
       </section>

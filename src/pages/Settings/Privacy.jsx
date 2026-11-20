@@ -129,7 +129,7 @@ export default function Privacy() {
     <div className="privacy-page">
       <div className="privacy-container">
         <header className="privacy-header"><div><h2 className="privacy-title">Privacy & Data</h2><p>Choose what Savvix stores and what other community members can see.</p></div><button className="btn primary" onClick={save} disabled={loading || saving}>{saving ? "Saving…" : "Save all changes"}</button></header>
-        {loading && <div className="privacy-notice" role="status">Loading your saved preferences…</div>}
+        {loading && <div className="settings-loading-skeleton" role="status" aria-label="Loading privacy preferences"><span /><span /><span /><span /></div>}
         {notice && <div className="privacy-notice" role="status" aria-live="polite">{notice}</div>}
 
         <section className="privacy-card">

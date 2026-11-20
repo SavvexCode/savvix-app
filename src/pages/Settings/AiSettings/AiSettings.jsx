@@ -196,7 +196,7 @@ export default function AiSettings() {
           </div>
         </header>
 
-        {loading ? <div className="svx-status" role="status">Loading your saved preferences…</div> : null}
+        {loading ? <div className="settings-loading-skeleton" role="status" aria-label="Loading AI preferences"><span /><span /><span /><span /></div> : null}
         {notice ? <div className="svx-status" role="status" aria-live="polite">{notice}</div> : null}
 
         <main className="svx-grid">

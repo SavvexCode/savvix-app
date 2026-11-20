@@ -32,7 +32,12 @@ export default function Home() {
     checkSession();
   }, [navigate]);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return (
+    <main className="home-loading-skeleton" role="status" aria-label="Loading your Savvix home">
+      <div className="home-skeleton-nav"><span /><span /><span /><span /></div>
+      <section className="home-skeleton-welcome"><i /><b /><span /><span className="short" /><div /></section>
+    </main>
+  );
 
   return (
     <div className="home-container">
