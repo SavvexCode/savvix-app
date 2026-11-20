@@ -117,7 +117,7 @@ export default function CommentsPanel({ post, currentUserId, onClose }) {
           <button type="button" onClick={onClose} aria-label="Close discussion">×</button>
         </header>
         <div className="community-comments-list" aria-live="polite">
-          {loading ? <p className="community-comments-state">Loading discussion…</p> :
+          {loading ? <div className="comments-skeleton-list" role="status" aria-label="Loading comments">{[0, 1, 2].map((item) => <div className="comments-skeleton-row" key={item}><span className="comments-skeleton-avatar" /><div><i /><i className="short" /><i className="long" /></div></div>)}</div> :
             comments.length === 0 ? <p className="community-comments-state">No comments yet. Start the conversation.</p> :
             comments.map((comment) => {
               const username = comment.profile?.username?.trim() || "Savvix user";

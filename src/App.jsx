@@ -27,10 +27,15 @@ export default function App() {
     <>
       <Suspense
         fallback={
-          <div className="app-route-loading" role="status" aria-live="polite">
-            <span className="app-route-loading-mark" aria-hidden="true" />
-            <span>Loading Savvix…</span>
-          </div>
+          <main className="app-route-skeleton" role="status" aria-label="Loading page">
+            <div className="app-skeleton-topbar"><span className="app-skeleton-brand" /><span className="app-skeleton-nav" /><span className="app-skeleton-nav short" /></div>
+            <section className="app-skeleton-content">
+              <span className="app-skeleton-kicker" />
+              <span className="app-skeleton-heading" />
+              <span className="app-skeleton-subheading" />
+              <div className="app-skeleton-grid">{[0, 1, 2].map((item) => <article className="app-skeleton-card" key={item}><span /><span /><span className="short" /></article>)}</div>
+            </section>
+          </main>
         }
       >
         <Routes>

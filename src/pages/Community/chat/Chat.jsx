@@ -273,7 +273,7 @@ export default function Chat() {
 
         <div className="chat-list">
           {loadingUsers ? (
-            <div className="chat-state">Loading peopleâ€¦</div>
+            <div className="chat-people-skeleton" role="status" aria-label="Loading people">{[0, 1, 2, 3, 4].map((item) => <div className="chat-person-skeleton" key={item}><span /><div><i /><i /></div></div>)}</div>
           ) : conversations.length === 0 ? (
             <div className="chat-empty-state">
               <div className="chat-empty-icon" aria-hidden="true">âœ‰</div>

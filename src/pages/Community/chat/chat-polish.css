@@ -42,3 +42,13 @@
   .chat-page .typing-indicator { padding:0 17px 10px; }
 }
 @media(prefers-reduced-motion:reduce) { .typing-dots i { animation:none; opacity:.8; } }
+
+/* People-list loading skeleton */
+.chat-people-skeleton { display:flex; flex-direction:column; gap:8px; padding:8px 4px; }
+.chat-person-skeleton { display:flex; align-items:center; gap:12px; padding:11px 12px; border:1px solid rgba(205,225,211,.06); border-radius:13px; }
+.chat-person-skeleton > span { width:42px; height:42px; flex:0 0 42px; border-radius:50%; background:linear-gradient(100deg,#1a211d 20%,#2b382e 38%,#1a211d 56%); background-size:200% 100%; animation:savvix-chat-skeleton 1.4s ease-in-out infinite; }
+.chat-person-skeleton > div { display:grid; gap:8px; width:min(65%,220px); }
+.chat-person-skeleton i { display:block; height:10px; border-radius:8px; background:linear-gradient(100deg,#1a211d 20%,#2b382e 38%,#1a211d 56%); background-size:200% 100%; animation:savvix-chat-skeleton 1.4s ease-in-out infinite; }
+.chat-person-skeleton i:last-child { width:64%; height:7px; }
+@keyframes savvix-chat-skeleton { 0% { background-position:100% 0; } 100% { background-position:-100% 0; } }
+@media(prefers-reduced-motion:reduce) { .chat-person-skeleton > span,.chat-person-skeleton i { animation:none; } }
