@@ -170,3 +170,11 @@
  .groups-page .study-group-card>p { font-size:11px; }
  .groups-page .study-group-caption { flex-basis:100%; }
 }
+
+/* Group and resource card skeletons */
+.community-section-skeleton { align-items:stretch; }
+.community-section-skeleton-card { min-height:190px; display:flex; flex-direction:column; justify-content:flex-start; }
+.community-section-skeleton-card .community-skeleton-line { margin:10px 0; }
+.community-section-skeleton-card .community-skeleton-line.short { width:28%; height:7px; }
+.community-section-skeleton-card .community-skeleton-line.wide { width:86%; height:14px; }
+.community-section-skeleton-card .community-skeleton-line.medium { width:65%; height:9px; }

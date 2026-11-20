@@ -150,7 +150,11 @@ export default function CommunityPlaceholder({ section = "Community" }) {
         </form>
       )}
 
-      {loading ? <div className="community-empty-state section-empty-state"><p>Loading {section.toLowerCase()}â€¦</p></div> :
+      {loading ? (
+        <section className="community-section-grid community-section-skeleton" role="status" aria-label={"Loading " + section.toLowerCase()}>
+          {[0, 1, 2, 3].map((item) => <article className="community-section-card community-section-skeleton-card" key={item} aria-hidden="true"><span className="community-skeleton-line short" /><span className="community-skeleton-line wide" /><span className="community-skeleton-line medium" /><span className="community-skeleton-line wide" /></article>)}
+        </section>
+      ) :
         items.length === 0 ? (
           <section className="community-empty-state section-empty-state">
             <div className="community-empty-icon" aria-hidden="true">{isGroups ? "âœ³" : "â†—"}</div>

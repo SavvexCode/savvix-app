@@ -329,7 +329,9 @@ export default function AI() {
       <div className="ai-chat-area">
         {shareNotice && <div className="ai-share-notice" role="status" aria-live="polite">{shareNotice}</div>}
         {isLoadingHistory && (
-          <div className="ai-msg ai-bot"><div className="bubble">Restoring your chat...</div></div>
+          <div className="ai-history-skeleton" role="status" aria-label="Restoring your chat">
+            <span className="ai-history-skeleton-bubble bot" /><span className="ai-history-skeleton-bubble user" /><span className="ai-history-skeleton-bubble bot" />
+          </div>
         )}
         {messages.map((message) => (
           <div key={message.id} className={"ai-msg " + (message.sender === "bot" ? "ai-bot" : "ai-user")}>

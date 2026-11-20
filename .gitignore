@@ -48,3 +48,7 @@ android/**/build/
 android/local.properties
 android/.idea/
 android/app/src/main/assets/
+
+# Runtime AI conversation memory is private local data
+/memory/
+/memory.json

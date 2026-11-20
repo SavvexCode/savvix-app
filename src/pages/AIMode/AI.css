@@ -276,3 +276,15 @@
 }
 
 .ai-msg.ai-bot { align-items: flex-start; flex-direction: column; }
+
+/* History restore skeleton bubbles */
+.ai-history-skeleton { display:flex; flex-direction:column; align-items:flex-start; gap:14px; padding:12px 0; }
+.ai-history-skeleton-bubble {
+  display:block; width:min(68%,390px); height:54px; border-radius:16px;
+  background:linear-gradient(100deg,rgba(255,255,255,.055) 20%,rgba(0,255,209,.12) 38%,rgba(255,255,255,.055) 56%);
+  background-size:200% 100%; animation:savvix-ai-skeleton 1.4s ease-in-out infinite;
+}
+.ai-history-skeleton-bubble.user { align-self:flex-end; width:min(48%,280px); height:42px; }
+.ai-history-skeleton-bubble:last-child { width:min(58%,330px); height:68px; }
+@keyframes savvix-ai-skeleton { 0% { background-position:100% 0; } 100% { background-position:-100% 0; } }
+@media (prefers-reduced-motion:reduce) { .ai-history-skeleton-bubble { animation:none; } }

@@ -32,17 +32,6 @@ export default function Home() {
     checkSession();
   }, [navigate]);
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      localStorage.clear();
-      sessionStorage.clear();
-      navigate("/");
-    } catch (err) {
-      console.error("Logout failed:", err);
-    }
-  };
-
   if (loading) return <p>Loading...</p>;
 
   return (
